@@ -119,6 +119,28 @@ tempo dentro da sessão quanto médias/gráficos de evolução entre sessões.
 | Multi-dispositivo | Sync continua sendo last-write-wins (sem merge campo a campo), mas agora detecta e avisa na aba Ajustes quando uma sincronização sobrescreveu uma linha que tinha sido editada em outro aparelho entre dois syncs — deixa de ser silencioso | Merge de campo a campo, se algum dia for necessário |
 | Versão web (PWA) | Builda e roda no navegador (testado), instalável, **e já em deploy ativo na Vercel** (`educador-fisico-app.vercel.app`, deploy automático a cada push) | FC via Bluetooth não funciona no navegador (react-native-ble-plx é só nativo) — escondido de propósito na versão web |
 
+## ARCO — versão completa (em implementação desde 2026-12-05)
+
+O relatório "App EF - ARCO - Relatório.pdf" (Rafael de Souza Iyama) define o produto completo em
+7 etapas: anamnese, avaliação física, planejamento, prescrição, prontidão, monitoramento e
+progresso. Decisões tomadas pelo usuário em 2026-12-05:
+- Implementar as 3 fases do relatório em ordem: **Fase 1** anamnese + avaliação (etapas 01–02),
+  **Fase 2** calendário + prescrição + prontidão (03–05), **Fase 3** monitoramento + progresso (06–07).
+- O nome do app continua o atual (não vira "ARCO").
+- Terá **app do aluno** além do profissional: o aluno responde anamnese e prontidão no próprio
+  celular. Isso muda o "não é app pro cliente final" acima — o aluno responde, não treina sozinho.
+- O openGym (github.com/DuarteSantos8/openGym) é só referência de funcionalidade: é AGPL-3.0 e as
+  mídias de exercícios são de terceiros, licenciadas só pra ele — nada de código ou mídia copiados.
+
+**Fase 1 — feita (lado do profissional):** cadastro do cliente com nascimento, sexo, altura,
+objetivo e frequência; anamnese dos 9 pilares (perguntas em sequência na 1ª vez, depois
+"Atualizar" por pilar, pontos de atenção automáticos); avaliação física dos 5 pilares com datas,
+"atualizar um, vários ou todos", cálculos (IMC, RCQ, % gordura Jackson-Pollock 7 dobras + Siri,
+massa magra, 1RM Brzycki/Epley), classificações com fonte (AHA 2017, ADA, NCEP, OMS), gráficos
+de evolução; relatórios em PDF das duas (nome e CREF do profissional vêm de Ajustes). O texto das
+perguntas da anamnese e as faixas de classificação **precisam da revisão do Rafael**. Falta da
+Fase 1: a conta do aluno respondendo a anamnese.
+
 ## Assinatura (planejado, ainda não implementado)
 
 Decisão tomada em 2026-09-26: o app vai ganhar um serviço de assinatura (o educador físico paga
@@ -130,8 +152,8 @@ RevenueCat. Nada disso está implementado ainda — plano completo, decisões e 
 
 - Qualquer coisa voltada ao *cliente final* treinar sozinho (isso é ferramenta de trabalho do
   educador, não um app de treino self-service).
-- Prescrição de treino / biblioteca de exercícios — o app registra **percepção de esforço e
-  dor**, não substitui uma planilha de treino.
+- ~~Prescrição de treino / biblioteca de exercícios~~ — **revertido em 2026-12-05**: o app passa
+  a seguir o relatório "App EF - ARCO" (ver seção abaixo), que inclui prescrição na Fase 2.
 - Cobrança, agenda, financeiro — nada disso está no código ou foi mencionado como intenção.
 
 ## Fontes usadas pra montar este documento

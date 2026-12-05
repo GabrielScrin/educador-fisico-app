@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, Platform } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
+import {
+  CamposCliente,
+  dadosDoForm,
+  FORM_CLIENTE_VAZIO,
+  formDeCliente,
+  validarFormCliente,
+  type FormCliente,
+} from '@/components/campos-cliente';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -18,32 +26,32 @@ export default function EditarCliente() {
   const clienteId = Number(id);
   const db = useSQLiteContext();
   const theme = useTheme();
-  const [nome, setNome] = useState('');
-  const [contato, setContato] = useState('');
+  const [form, setForm] = useState<FormCliente>(FORM_CLIENTE_VAZIO);
+  const [erro, setErro] = useState<string | null>(null);
   const [carregado, setCarregado] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     buscarCliente(db, clienteId).then((cliente) => {
-      if (cliente) {
-        setNome(cliente.nome);
-        setContato(cliente.contato ?? '');
-      }
+      if (cliente) setForm(formDeCliente(cliente));
       setCarregado(true);
     });
   }, [db, clienteId]);
 
   async function salvar() {
-    if (!nome.trim() || salvando) return;
+    if (salvando) return;
+    const problema = validarFormCliente(form);
+    setErro(problema);
+    if (problema) return;
     setSalvando(true);
-    await atualizarCliente(db, clienteId, nome, contato || null);
+    await atualizarCliente(db, clienteId, dadosDoForm(form));
     router.back();
   }
 
   function confirmarExclusao() {
     alertar(
       'Excluir cliente',
-      `Isso apaga "${nome}" e todo o histórico de sessões e leituras dele. Essa ação não pode ser desfeita.`,
+      `Isso apaga "${form.nome}" e todo o histórico de sessões e leituras dele. Essa ação não pode ser desfeita.`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -74,39 +82,21 @@ export default function EditarCliente() {
           </Pressable>
         </View>
 
-        <View style={styles.form}>
-          <View style={styles.campo}>
-            <ThemedText type="label" themeColor="textMuted">
-              Nome
-            </ThemedText>
-            <TextInput
-              value={nome}
-              onChangeText={setNome}
-              placeholder="Nome do cliente"
-              placeholderTextColor={theme.textMuted}
-              style={[styles.input, { backgroundColor: theme.backgroundElement, color: theme.text }]}
-            />
-          </View>
+        <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+          <CamposCliente valor={form} onChange={setForm} />
 
-          <View style={styles.campo}>
-            <ThemedText type="label" themeColor="textMuted">
-              Contato (opcional)
+          {erro ? (
+            <ThemedText type="small" style={{ color: theme.danger }}>
+              {erro}
             </ThemedText>
-            <TextInput
-              value={contato}
-              onChangeText={setContato}
-              placeholder="WhatsApp, e-mail..."
-              placeholderTextColor={theme.textMuted}
-              style={[styles.input, { backgroundColor: theme.backgroundElement, color: theme.text }]}
-            />
-          </View>
+          ) : null}
 
           <Pressable
             onPress={salvar}
-            disabled={!nome.trim() || salvando}
+            disabled={!form.nome.trim() || salvando}
             style={[
               styles.botao,
-              { backgroundColor: theme.accent, opacity: !nome.trim() || salvando ? 0.5 : 1 },
+              { backgroundColor: theme.accent, opacity: !form.nome.trim() || salvando ? 0.5 : 1 },
             ]}
           >
             <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
@@ -120,7 +110,7 @@ export default function EditarCliente() {
               Excluir cliente
             </ThemedText>
           </Pressable>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -144,13 +134,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     padding: Spacing.three,
     gap: Spacing.three,
-  },
-  campo: { gap: Spacing.one },
-  input: {
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + 2,
-    fontSize: 16,
   },
   botao: {
     marginTop: Spacing.two,

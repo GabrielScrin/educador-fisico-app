@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
 import { MaterialSymbol } from '@/components/material-symbol';
+import { EditorPerfilProfissional } from '@/components/perfil-profissional';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -43,6 +44,7 @@ export default function Ajustes() {
         <ScrollView contentContainerStyle={styles.scroll}>
           <Secao titulo="Conta">
             <Linha icone="account_circle" titulo="Logado como" subtitulo={session?.user.email ?? '—'} />
+            <EditorPerfilProfissional />
             <Pressable
               onPress={sair}
               style={({ pressed }) => [

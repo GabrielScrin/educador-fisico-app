@@ -64,4 +64,44 @@ export const MIGRATIONS = [
   UPDATE sessoes SET atualizado_em = iniciada_em WHERE atualizado_em IS NULL;
   UPDATE leituras SET atualizado_em = registrada_em WHERE atualizado_em IS NULL;
   `,
+  // ARCO Fase 1 — anamnese (etapa 01) e avaliação física (etapa 02). O cliente ganha os dados
+  // que os cálculos pedem (idade e sexo entram no % de gordura por dobras, altura no IMC).
+  // A anamnese é uma por cliente (atualizada no lugar, sem histórico de datas, como no
+  // relatório); a avaliação tem uma linha por data, cada uma com só os pilares medidos nela.
+  // Respostas e medidas ficam em JSON: o questionário vai mudar com a revisão do conteúdo
+  // clínico e isso não pode exigir migração a cada pergunta.
+  `
+  ALTER TABLE clientes ADD COLUMN nascimento TEXT;
+  ALTER TABLE clientes ADD COLUMN sexo TEXT;
+  ALTER TABLE clientes ADD COLUMN altura_cm REAL;
+  ALTER TABLE clientes ADD COLUMN objetivo TEXT;
+  ALTER TABLE clientes ADD COLUMN frequencia_semanal INTEGER;
+
+  CREATE TABLE IF NOT EXISTS anamneses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER NOT NULL UNIQUE REFERENCES clientes(id) ON DELETE CASCADE,
+    respostas TEXT NOT NULL,
+    criado_em TEXT NOT NULL,
+    uuid TEXT,
+    atualizado_em TEXT NOT NULL,
+    sincronizado_em TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS avaliacoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    data TEXT NOT NULL,
+    dados TEXT NOT NULL,
+    metas TEXT,
+    proxima_em TEXT,
+    criado_em TEXT NOT NULL,
+    uuid TEXT,
+    atualizado_em TEXT NOT NULL,
+    sincronizado_em TEXT
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_anamneses_uuid ON anamneses(uuid);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_avaliacoes_uuid ON avaliacoes(uuid);
+  CREATE INDEX IF NOT EXISTS idx_avaliacoes_cliente ON avaliacoes(cliente_id);
+  `,
 ];

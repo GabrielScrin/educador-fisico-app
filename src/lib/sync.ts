@@ -29,12 +29,16 @@ export async function sincronizarTudo(db: SQLiteDatabase): Promise<ResultadoSinc
   const clientes = await enviarClientes(db);
   const sessoes = await enviarSessoes(db);
   const leituras = await enviarLeituras(db);
-  enviados = clientes.enviados + sessoes.enviados + leituras.enviados;
-  conflitos = clientes.conflitos + sessoes.conflitos + leituras.conflitos;
+  const anamneses = await enviarPorCliente(db, 'anamneses');
+  const avaliacoes = await enviarPorCliente(db, 'avaliacoes');
+  enviados = clientes.enviados + sessoes.enviados + leituras.enviados + anamneses.enviados + avaliacoes.enviados;
+  conflitos = clientes.conflitos + sessoes.conflitos + leituras.conflitos + anamneses.conflitos + avaliacoes.conflitos;
 
   recebidos += await receberClientes(db);
   recebidos += await receberSessoes(db);
   recebidos += await receberLeituras(db);
+  recebidos += await receberPorCliente(db, 'anamneses');
+  recebidos += await receberPorCliente(db, 'avaliacoes');
 
   return { enviados, recebidos, conflitos };
 }
@@ -44,7 +48,7 @@ export async function sincronizarTudo(db: SQLiteDatabase): Promise<ResultadoSinc
 // versão mais nova que este aparelho nunca viu — e essa versão não é a que este próprio aparelho
 // vai enviar agora —, outro aparelho editou a mesma linha nesse intervalo: é um conflito.
 async function contarConflitos(
-  tabela: 'clientes' | 'sessoes' | 'leituras',
+  tabela: 'clientes' | 'sessoes' | 'leituras' | TabelaPorCliente,
   pendentes: LinhaPendente[],
 ): Promise<number> {
   if (pendentes.length === 0) return 0;
@@ -72,11 +76,16 @@ async function enviarClientes(db: SQLiteDatabase): Promise<{ enviados: number; c
     uuid: string;
     nome: string;
     contato: string | null;
+    nascimento: string | null;
+    sexo: string | null;
+    altura_cm: number | null;
+    objetivo: string | null;
+    frequencia_semanal: number | null;
     criado_em: string;
     atualizado_em: string;
     sincronizado_em: string | null;
   }>(
-    `SELECT uuid, nome, contato, criado_em, atualizado_em, sincronizado_em FROM clientes
+    `SELECT uuid, nome, contato, nascimento, sexo, altura_cm, objetivo, frequencia_semanal, criado_em, atualizado_em, sincronizado_em FROM clientes
      WHERE sincronizado_em IS NULL OR sincronizado_em < atualizado_em`,
   );
   const conflitos = await contarConflitos('clientes', pendentes);
@@ -86,6 +95,11 @@ async function enviarClientes(db: SQLiteDatabase): Promise<{ enviados: number; c
         id: linha.uuid,
         nome: linha.nome,
         contato: linha.contato,
+        nascimento: linha.nascimento,
+        sexo: linha.sexo,
+        altura_cm: linha.altura_cm,
+        objetivo: linha.objetivo,
+        frequencia_semanal: linha.frequencia_semanal,
         criado_em: linha.criado_em,
         atualizado_em: linha.atualizado_em,
       },
@@ -179,14 +193,36 @@ async function receberClientes(db: SQLiteDatabase): Promise<number> {
   if (error) throw new Error(`Falha ao buscar clientes: ${error.message}`);
   let recebidos = 0;
   for (const remoto of data ?? []) {
-    const local = await db.getFirstAsync<{ id: number }>(`SELECT id FROM clientes WHERE uuid = ?`, [
-      remoto.id,
-    ]);
-    if (local) continue;
+    const local = await db.getFirstAsync<{ id: number; atualizado_em: string; sincronizado_em: string | null }>(
+      `SELECT id, atualizado_em, sincronizado_em FROM clientes WHERE uuid = ?`,
+      [remoto.id],
+    );
+    const campos = [
+      remoto.nome,
+      remoto.contato,
+      remoto.nascimento ?? null,
+      remoto.sexo ?? null,
+      remoto.altura_cm ?? null,
+      remoto.objetivo ?? null,
+      remoto.frequencia_semanal ?? null,
+    ];
+    if (local) {
+      // Atualiza com a versão da nuvem só se ela é mais nova e não há edição local pendente
+      // (a pendente sobe no próximo push, last-write-wins como o resto do sync).
+      if (!pendenteLocal(local) && maisNovo(remoto.atualizado_em, local.atualizado_em)) {
+        await db.runAsync(
+          `UPDATE clientes SET nome = ?, contato = ?, nascimento = ?, sexo = ?, altura_cm = ?, objetivo = ?,
+             frequencia_semanal = ?, atualizado_em = ?, sincronizado_em = ? WHERE id = ?`,
+          [...campos, remoto.atualizado_em, remoto.atualizado_em, local.id],
+        );
+        recebidos++;
+      }
+      continue;
+    }
     await db.runAsync(
-      `INSERT INTO clientes (nome, contato, criado_em, uuid, atualizado_em, sincronizado_em)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [remoto.nome, remoto.contato, remoto.criado_em, remoto.id, remoto.atualizado_em, remoto.atualizado_em],
+      `INSERT INTO clientes (nome, contato, nascimento, sexo, altura_cm, objetivo, frequencia_semanal, criado_em, uuid, atualizado_em, sincronizado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [...campos, remoto.criado_em, remoto.id, remoto.atualizado_em, remoto.atualizado_em],
     );
     recebidos++;
   }
@@ -241,6 +277,103 @@ async function receberLeituras(db: SQLiteDatabase): Promise<number> {
       `INSERT INTO leituras (sessao_id, tipo, valor, registrada_em, uuid, atualizado_em, sincronizado_em)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [sessao.id, remoto.tipo, remoto.valor, remoto.registrada_em, remoto.id, remoto.atualizado_em, remoto.atualizado_em],
+    );
+    recebidos++;
+  }
+  return recebidos;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tabelas presas a um cliente com conteúdo em JSON (ARCO etapas 01 e 02). Diferente das tabelas
+// antigas, o pull também ATUALIZA linhas existentes quando a nuvem tem versão mais nova e não há
+// edição local pendente — necessário porque o aluno vai responder a anamnese no próprio celular,
+// e o aparelho do profissional precisa receber essas respostas.
+
+type TabelaPorCliente = 'anamneses' | 'avaliacoes';
+
+// Compara como data, não como texto: o Postgres devolve "…+00:00" (e corta milissegundos
+// zerados) e o app grava "…Z" — a comparação de strings entre os dois formatos pode errar.
+function maisNovo(a: string, b: string): boolean {
+  return Date.parse(a) > Date.parse(b);
+}
+
+function pendenteLocal(linha: { atualizado_em: string; sincronizado_em: string | null }): boolean {
+  return linha.sincronizado_em === null || linha.sincronizado_em < linha.atualizado_em;
+}
+
+// Colunas de conteúdo de cada tabela (as de controle — uuid, cliente, carimbos — são comuns).
+// No Supabase as colunas JSON são jsonb; aqui são TEXT com JSON.
+const COLUNAS: Record<TabelaPorCliente, { texto: string[]; json: string[] }> = {
+  anamneses: { texto: [], json: ['respostas'] },
+  avaliacoes: { texto: ['data', 'metas', 'proxima_em'], json: ['dados'] },
+};
+
+async function enviarPorCliente(
+  db: SQLiteDatabase,
+  tabela: TabelaPorCliente,
+): Promise<{ enviados: number; conflitos: number }> {
+  const { texto, json } = COLUNAS[tabela];
+  const colunas = [...texto, ...json].map((c) => `t.${c}`).join(', ');
+  const pendentes = await db.getAllAsync<Record<string, string | null> & LinhaPendente & { cliente_uuid: string; criado_em: string }>(
+    `SELECT t.uuid, c.uuid AS cliente_uuid, ${colunas}, t.criado_em, t.atualizado_em, t.sincronizado_em
+     FROM ${tabela} t
+     JOIN clientes c ON c.id = t.cliente_id
+     WHERE t.sincronizado_em IS NULL OR t.sincronizado_em < t.atualizado_em`,
+  );
+  const conflitos = await contarConflitos(tabela, pendentes);
+  for (const linha of pendentes) {
+    const registro: Record<string, unknown> = {
+      id: linha.uuid,
+      cliente_id: linha.cliente_uuid,
+      criado_em: linha.criado_em,
+      atualizado_em: linha.atualizado_em,
+    };
+    for (const c of texto) registro[c] = linha[c];
+    for (const c of json) registro[c] = linha[c] ? JSON.parse(linha[c] as string) : {};
+    const { error } = await supabase.from(tabela).upsert(registro, { onConflict: 'id' });
+    if (error) throw new Error(`Falha ao enviar ${tabela}: ${error.message}`);
+    await db.runAsync(`UPDATE ${tabela} SET sincronizado_em = ? WHERE uuid = ?`, [linha.atualizado_em, linha.uuid]);
+  }
+  return { enviados: pendentes.length, conflitos };
+}
+
+async function receberPorCliente(db: SQLiteDatabase, tabela: TabelaPorCliente): Promise<number> {
+  const { texto, json } = COLUNAS[tabela];
+  const { data, error } = await supabase.from(tabela).select('*');
+  if (error) throw new Error(`Falha ao buscar ${tabela}: ${error.message}`);
+  let recebidos = 0;
+  for (const remoto of data ?? []) {
+    const valores = [...texto.map((c) => remoto[c] ?? null), ...json.map((c) => JSON.stringify(remoto[c] ?? {}))];
+    const local = await db.getFirstAsync<{ id: number; atualizado_em: string; sincronizado_em: string | null }>(
+      `SELECT id, atualizado_em, sincronizado_em FROM ${tabela} WHERE uuid = ?`,
+      [remoto.id],
+    );
+    if (local) {
+      if (!pendenteLocal(local) && maisNovo(remoto.atualizado_em, local.atualizado_em)) {
+        const sets = [...texto, ...json].map((c) => `${c} = ?`).join(', ');
+        await db.runAsync(`UPDATE ${tabela} SET ${sets}, atualizado_em = ?, sincronizado_em = ? WHERE id = ?`, [
+          ...valores,
+          remoto.atualizado_em,
+          remoto.atualizado_em,
+          local.id,
+        ]);
+        recebidos++;
+      }
+      continue;
+    }
+    const cliente = await db.getFirstAsync<{ id: number }>(`SELECT id FROM clientes WHERE uuid = ?`, [remoto.cliente_id]);
+    if (!cliente) continue; // cliente ainda não chegou neste aparelho — pega no próximo sync
+    if (tabela === 'anamneses') {
+      // Anamnese é única por cliente no SQLite: se já existe uma local com outro uuid (criada
+      // antes desta regra de uuid = uuid do cliente), não duplica.
+      const existente = await db.getFirstAsync<{ id: number }>(`SELECT id FROM anamneses WHERE cliente_id = ?`, [cliente.id]);
+      if (existente) continue;
+    }
+    const cols = [...texto, ...json];
+    await db.runAsync(
+      `INSERT INTO ${tabela} (cliente_id, ${cols.join(', ')}, criado_em, uuid, atualizado_em, sincronizado_em)
+       VALUES (?, ${cols.map(() => '?').join(', ')}, ?, ?, ?, ?)`,
+      [cliente.id, ...valores, remoto.criado_em, remoto.id, remoto.atualizado_em, remoto.atualizado_em],
     );
     recebidos++;
   }

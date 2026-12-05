@@ -19,11 +19,16 @@ import {
   excluirSessao,
   listarLeituras,
   listarSessoesPorCliente,
+  buscarAnamnese,
+  listarAvaliacoes,
+  type Anamnese,
+  type Avaliacao,
   type Cliente,
   type Leitura,
   type ResumoGeralCliente,
   type ResumoSessao,
 } from '@/db/queries';
+import { formatarDataCurta } from '@/constants/avaliacao';
 import { useTheme } from '@/hooks/use-theme';
 import { useDialogo } from '@/components/dialogo';
 import { LARGURA_MAX_CONTEUDO, useLayoutDesktop } from '@/hooks/use-layout-desktop';
@@ -56,6 +61,8 @@ export default function PerfilCliente() {
   const [leiturasPorSessao, setLeiturasPorSessao] = useState<Record<number, Leitura[]>>({});
   const [sessaoEditandoNota, setSessaoEditandoNota] = useState<ResumoSessao | null>(null);
   const [notaEdicao, setNotaEdicao] = useState('');
+  const [anamnese, setAnamnese] = useState<Anamnese | null>(null);
+  const [ultimaAvaliacao, setUltimaAvaliacao] = useState<Avaliacao | null>(null);
 
   const recarregarSessoes = useCallback(() => {
     listarSessoesPorCliente(db, clienteId).then(setSessoes);
@@ -65,6 +72,8 @@ export default function PerfilCliente() {
   useFocusEffect(
     useCallback(() => {
       buscarCliente(db, clienteId).then(setCliente);
+      buscarAnamnese(db, clienteId).then(setAnamnese);
+      listarAvaliacoes(db, clienteId).then((l) => setUltimaAvaliacao(l[0] ?? null));
       recarregarSessoes();
     }, [db, clienteId, recarregarSessoes]),
   );
@@ -181,72 +190,138 @@ export default function PerfilCliente() {
           </Pressable>
         </View>
 
-        {desktop ? (
-          <ScrollView contentContainerStyle={styles.scrollDesktop} showsVerticalScrollIndicator={false}>
-            <View style={styles.areaDesktop}>
-              <View style={styles.faixaDesktop}>
-                <View style={[styles.card, styles.faixaIdentidade, { backgroundColor: theme.backgroundElement }]}>
-                  <AvatarInitials nome={cliente?.nome ?? '?'} size={56} />
-                  <View style={{ flex: 1 }}>
-                    <ThemedText type="subtitle" numberOfLines={1}>{cliente?.nome ?? '—'}</ThemedText>
-                    {cliente?.contato ? (
-                      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>{cliente.contato}</ThemedText>
-                    ) : null}
-                    <ThemedText type="small" themeColor="textMuted">
-                      {resumoGeral?.total_sessoes ?? 0} sessões registradas
-                    </ThemedText>
-                  </View>
-                </View>
-                <Pressable
-                  onPress={iniciarSessao}
-                  disabled={criando}
-                  style={[styles.botaoIniciarDesktop, { backgroundColor: theme.accent, opacity: criando ? 0.6 : 1 }]}
-                >
-                  <MaterialSymbol name="play_arrow" size={20} color={theme.onAccent} />
-                  <ThemedText type="smallBold" style={{ color: theme.onAccent }}>Iniciar nova sessão</ThemedText>
-                </Pressable>
-              </View>
-
-              <View style={styles.bento}>
-                <ResumoCard icone="speed" cor={theme.secondary} rotulo="Carga média OMNI" valor={media(resumoGeral?.media_omni ?? null)} />
-                <ResumoCard icone="healing" cor={theme.warning} rotulo="Pico de dor" valor={media(resumoGeral?.pico_dor ?? null)} />
-                <ResumoCard
-                  icone="timer"
-                  cor={theme.accent}
-                  rotulo="Duração média"
-                  valor={resumoGeral?.tempo_medio_min != null ? `${Math.round(resumoGeral.tempo_medio_min)}` : '—'}
-                  unidade="min"
-                />
-              </View>
-
-              {tendenciaOmni.length > 1 ? (
-                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-                  <ThemedText type="label" themeColor="textMuted">Monitoramento longitudinal</ThemedText>
-                  <ThemedText type="subtitle">Evolução do esforço (OMNI)</ThemedText>
-                  <TrendChart valores={tendenciaOmni} cor={theme.secondary} altura={180} largura={1000} />
-                </View>
-              ) : null}
-
-              <View style={styles.secao}>
-                <ThemedText type="subtitle">Caderneta de sessões</ThemedText>
-                {sessoes.length === 0 ? (
-                  <View style={styles.vazio}>
-                    <ThemedText type="small" themeColor="textSecondary">Nenhuma sessão registrada ainda.</ThemedText>
-                  </View>
-                ) : (
-                  <TabelaSessoes
-                    sessoes={sessoes}
-                    sessaoAberta={sessaoAberta}
-                    leiturasPorSessao={leiturasPorSessao}
-                    onAlternar={alternarSessao}
-                    onOpcoes={abrirOpcoesSessao}
-                    onExcluirLeitura={confirmarExclusaoLeitura}
-                  />
-                )}
-              </View>
-            </View>
-          </ScrollView>
-        ) : (
+        {desktop ? (
+
+          <ScrollView contentContainerStyle={styles.scrollDesktop} showsVerticalScrollIndicator={false}>
+
+            <View style={styles.areaDesktop}>
+
+              <View style={styles.faixaDesktop}>
+
+                <View style={[styles.card, styles.faixaIdentidade, { backgroundColor: theme.backgroundElement }]}>
+
+                  <AvatarInitials nome={cliente?.nome ?? '?'} size={56} />
+
+                  <View style={{ flex: 1 }}>
+
+                    <ThemedText type="subtitle" numberOfLines={1}>{cliente?.nome ?? '—'}</ThemedText>
+
+                    {cliente?.contato ? (
+
+                      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>{cliente.contato}</ThemedText>
+
+                    ) : null}
+
+                    <ThemedText type="small" themeColor="textMuted">
+
+                      {resumoGeral?.total_sessoes ?? 0} sessões registradas
+
+                    </ThemedText>
+
+                  </View>
+
+                </View>
+
+                <Pressable
+
+                  onPress={iniciarSessao}
+
+                  disabled={criando}
+
+                  style={[styles.botaoIniciarDesktop, { backgroundColor: theme.accent, opacity: criando ? 0.6 : 1 }]}
+
+                >
+
+                  <MaterialSymbol name="play_arrow" size={20} color={theme.onAccent} />
+
+                  <ThemedText type="smallBold" style={{ color: theme.onAccent }}>Iniciar nova sessão</ThemedText>
+
+                </Pressable>
+
+              </View>
+
+
+
+              <View style={styles.bento}>
+
+                <ResumoCard icone="speed" cor={theme.secondary} rotulo="Carga média OMNI" valor={media(resumoGeral?.media_omni ?? null)} />
+
+                <ResumoCard icone="healing" cor={theme.warning} rotulo="Pico de dor" valor={media(resumoGeral?.pico_dor ?? null)} />
+
+                <ResumoCard
+
+                  icone="timer"
+
+                  cor={theme.accent}
+
+                  rotulo="Duração média"
+
+                  valor={resumoGeral?.tempo_medio_min != null ? `${Math.round(resumoGeral.tempo_medio_min)}` : '—'}
+
+                  unidade="min"
+
+                />
+
+              </View>
+
+
+
+              {tendenciaOmni.length > 1 ? (
+
+                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+
+                  <ThemedText type="label" themeColor="textMuted">Monitoramento longitudinal</ThemedText>
+
+                  <ThemedText type="subtitle">Evolução do esforço (OMNI)</ThemedText>
+
+                  <TrendChart valores={tendenciaOmni} cor={theme.secondary} altura={180} largura={1000} />
+
+                </View>
+
+              ) : null}
+
+
+
+              <View style={styles.secao}>
+
+                <ThemedText type="subtitle">Caderneta de sessões</ThemedText>
+
+                {sessoes.length === 0 ? (
+
+                  <View style={styles.vazio}>
+
+                    <ThemedText type="small" themeColor="textSecondary">Nenhuma sessão registrada ainda.</ThemedText>
+
+                  </View>
+
+                ) : (
+
+                  <TabelaSessoes
+
+                    sessoes={sessoes}
+
+                    sessaoAberta={sessaoAberta}
+
+                    leiturasPorSessao={leiturasPorSessao}
+
+                    onAlternar={alternarSessao}
+
+                    onOpcoes={abrirOpcoesSessao}
+
+                    onExcluirLeitura={confirmarExclusaoLeitura}
+
+                  />
+
+                )}
+
+              </View>
+
+            </View>
+
+          </ScrollView>
+
+        ) : (
+
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {/* Cabeçalho do cliente */}
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -277,6 +352,8 @@ export default function PerfilCliente() {
               </ThemedText>
             </Pressable>
           </View>
+
+          <EntradasArco clienteId={clienteId} anamnese={anamnese} ultimaAvaliacao={ultimaAvaliacao} />
 
           {/* Resumo geral */}
           <View style={styles.bento}>
@@ -394,98 +471,248 @@ export default function PerfilCliente() {
   );
 }
 
-function TabelaSessoes({
-  sessoes,
-  sessaoAberta,
-  leiturasPorSessao,
-  onAlternar,
-  onOpcoes,
-  onExcluirLeitura,
-}: {
-  sessoes: ResumoSessao[];
-  sessaoAberta: number | null;
-  leiturasPorSessao: Record<number, Leitura[]>;
-  onAlternar: (sessaoId: number) => void;
-  onOpcoes: (sessao: ResumoSessao) => void;
-  onExcluirLeitura: (sessaoId: number, leitura: Leitura) => void;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.tabela, { borderColor: theme.border }]}>
-      <View style={[styles.tabelaLinha, styles.tabelaCabecalho, { borderBottomColor: theme.border }]}>
-        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColData}>Data</ThemedText>
-        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>Borg</ThemedText>
-        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>OMNI</ThemedText>
-        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>Dor</ThemedText>
-        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>FC</ThemedText>
-        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNota}>Nota</ThemedText>
-        <View style={styles.tabelaColAcao} />
-      </View>
-      {sessoes.map((sessao) => {
-        const aberta = sessaoAberta === sessao.id;
-        const leituras = leiturasPorSessao[sessao.id] ?? [];
-        return (
-          <View key={sessao.id}>
-            <Pressable
-              onPress={() => onAlternar(sessao.id)}
-              style={({ hovered }) => [
-                styles.tabelaLinha,
-                { borderBottomColor: theme.borderSubtle },
-                hovered && { backgroundColor: theme.backgroundElement },
-              ]}
-            >
-              <View style={styles.tabelaColData}>
-                <ThemedText type="smallBold">{formatarData(sessao.iniciada_em)}</ThemedText>
-                {!sessao.finalizada_em ? (
-                  <ThemedText type="label" themeColor="accent">Em andamento</ThemedText>
-                ) : null}
-              </View>
-              <ThemedText type="small" style={styles.tabelaColNum}>{media(sessao.media_borg)}</ThemedText>
-              <ThemedText type="small" style={styles.tabelaColNum}>{media(sessao.media_omni)}</ThemedText>
-              <ThemedText type="small" style={styles.tabelaColNum}>{media(sessao.media_dor)}</ThemedText>
-              <ThemedText type="small" style={styles.tabelaColNum}>
-                {sessao.media_fc ? `${Math.round(sessao.media_fc)}` : '—'}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.tabelaColNota}>
-                {sessao.nota ?? '—'}
-              </ThemedText>
-              <View style={styles.tabelaColAcao}>
-                <Pressable onPress={() => onOpcoes(sessao)} hitSlop={10}>
-                  <MaterialSymbol name="more_vert" size={20} color={theme.textMuted} />
-                </Pressable>
-              </View>
-            </Pressable>
-            {aberta ? (
-              <View style={[styles.tabelaDetalhe, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText type="label" themeColor="textMuted">Leituras cronológicas</ThemedText>
-                {leituras.length === 0 ? (
-                  <ThemedText type="small" themeColor="textSecondary">Sem leituras registradas.</ThemedText>
-                ) : (
-                  leituras.map((l) => (
-                    <View key={l.id} style={styles.leituraLinha}>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {new Date(l.registrada_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                        {' · '}
-                        {l.tipo.toUpperCase()}
-                      </ThemedText>
-                      <View style={styles.leituraLinhaDir}>
-                        <ThemedText type="small">{l.tipo === 'fc' ? `${Math.round(l.valor)} bpm` : l.valor}</ThemedText>
-                        <Pressable onPress={() => onExcluirLeitura(sessao.id, l)} hitSlop={10}>
-                          <MaterialSymbol name="delete_outline" size={16} color={theme.textMuted} />
-                        </Pressable>
-                      </View>
-                    </View>
-                  ))
-                )}
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
+// Etapas 01 e 02 do ARCO: o perfil do cliente abre a anamnese (metade de cima) e a avaliação
+// física (metade de baixo), como no relatório.
+function EntradasArco({ clienteId, anamnese, ultimaAvaliacao }: { clienteId: number; anamnese: Anamnese | null; ultimaAvaliacao: Avaliacao | null }) {
+  const theme = useTheme();
+  const desktop = useLayoutDesktop();
+  return (
+    <View style={[styles.entradas, desktop && { flexDirection: 'row' }]}>
+      <EntradaCard
+        icone="assignment"
+        titulo="Anamnese"
+        descricao="9 pilares: objetivos, estilo de vida, histórico clínico..."
+        status={anamnese ? `Atualizada em ${formatarDataCurta(anamnese.atualizado_em)}` : 'Ainda não respondida'}
+        ok={!!anamnese}
+        acao={anamnese ? 'Abrir anamnese' : 'Fazer anamnese'}
+        onPress={() => router.push({ pathname: '/cliente/[id]/anamnese', params: { id: String(clienteId) } })}
+        cor={theme.accent}
+      />
+      <EntradaCard
+        icone="monitor_weight"
+        titulo="Avaliação física"
+        descricao="5 pilares: cardiometabólica, composição, aptidão, força e potência"
+        status={ultimaAvaliacao ? `Última: ${formatarDataCurta(ultimaAvaliacao.data)}` : 'Nenhuma avaliação'}
+        ok={!!ultimaAvaliacao}
+        acao={ultimaAvaliacao ? 'Abrir avaliação' : 'Fazer avaliação'}
+        onPress={() => router.push({ pathname: '/cliente/[id]/avaliacao', params: { id: String(clienteId) } })}
+        cor={theme.secondary}
+      />
+    </View>
+  );
+}
+
+function EntradaCard(props: {
+  icone: string;
+  titulo: string;
+  descricao: string;
+  status: string;
+  ok: boolean;
+  acao: string;
+  onPress: () => void;
+  cor: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable onPress={props.onPress} style={[styles.card, styles.entradaCard, { backgroundColor: theme.backgroundElement }]}>
+      <View style={styles.entradaTopo}>
+        <MaterialSymbol name={props.icone} size={20} color={props.cor} />
+        <ThemedText type="smallBold" style={{ flex: 1 }}>{props.titulo}</ThemedText>
+        <ThemedText type="label" style={{ color: props.ok ? theme.accent : theme.textMuted }}>{props.status}</ThemedText>
+      </View>
+      <ThemedText type="small" themeColor="textSecondary">{props.descricao}</ThemedText>
+      <View style={styles.entradaAcao}>
+        <ThemedText type="small" style={{ color: props.cor, fontSize: 14 }}>{props.acao}</ThemedText>
+        <MaterialSymbol name="chevron_right" size={18} color={props.cor} />
+      </View>
+    </Pressable>
+  );
+}
+
+function TabelaSessoes({
+
+  sessoes,
+
+  sessaoAberta,
+
+  leiturasPorSessao,
+
+  onAlternar,
+
+  onOpcoes,
+
+  onExcluirLeitura,
+
+}: {
+
+  sessoes: ResumoSessao[];
+
+  sessaoAberta: number | null;
+
+  leiturasPorSessao: Record<number, Leitura[]>;
+
+  onAlternar: (sessaoId: number) => void;
+
+  onOpcoes: (sessao: ResumoSessao) => void;
+
+  onExcluirLeitura: (sessaoId: number, leitura: Leitura) => void;
+
+}) {
+
+  const theme = useTheme();
+
+  return (
+
+    <View style={[styles.tabela, { borderColor: theme.border }]}>
+
+      <View style={[styles.tabelaLinha, styles.tabelaCabecalho, { borderBottomColor: theme.border }]}>
+
+        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColData}>Data</ThemedText>
+
+        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>Borg</ThemedText>
+
+        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>OMNI</ThemedText>
+
+        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>Dor</ThemedText>
+
+        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNum}>FC</ThemedText>
+
+        <ThemedText type="label" themeColor="textMuted" style={styles.tabelaColNota}>Nota</ThemedText>
+
+        <View style={styles.tabelaColAcao} />
+
+      </View>
+
+      {sessoes.map((sessao) => {
+
+        const aberta = sessaoAberta === sessao.id;
+
+        const leituras = leiturasPorSessao[sessao.id] ?? [];
+
+        return (
+
+          <View key={sessao.id}>
+
+            <Pressable
+
+              onPress={() => onAlternar(sessao.id)}
+
+              style={({ hovered }) => [
+
+                styles.tabelaLinha,
+
+                { borderBottomColor: theme.borderSubtle },
+
+                hovered && { backgroundColor: theme.backgroundElement },
+
+              ]}
+
+            >
+
+              <View style={styles.tabelaColData}>
+
+                <ThemedText type="smallBold">{formatarData(sessao.iniciada_em)}</ThemedText>
+
+                {!sessao.finalizada_em ? (
+
+                  <ThemedText type="label" themeColor="accent">Em andamento</ThemedText>
+
+                ) : null}
+
+              </View>
+
+              <ThemedText type="small" style={styles.tabelaColNum}>{media(sessao.media_borg)}</ThemedText>
+
+              <ThemedText type="small" style={styles.tabelaColNum}>{media(sessao.media_omni)}</ThemedText>
+
+              <ThemedText type="small" style={styles.tabelaColNum}>{media(sessao.media_dor)}</ThemedText>
+
+              <ThemedText type="small" style={styles.tabelaColNum}>
+
+                {sessao.media_fc ? `${Math.round(sessao.media_fc)}` : '—'}
+
+              </ThemedText>
+
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.tabelaColNota}>
+
+                {sessao.nota ?? '—'}
+
+              </ThemedText>
+
+              <View style={styles.tabelaColAcao}>
+
+                <Pressable onPress={() => onOpcoes(sessao)} hitSlop={10}>
+
+                  <MaterialSymbol name="more_vert" size={20} color={theme.textMuted} />
+
+                </Pressable>
+
+              </View>
+
+            </Pressable>
+
+            {aberta ? (
+
+              <View style={[styles.tabelaDetalhe, { backgroundColor: theme.backgroundElement }]}>
+
+                <ThemedText type="label" themeColor="textMuted">Leituras cronológicas</ThemedText>
+
+                {leituras.length === 0 ? (
+
+                  <ThemedText type="small" themeColor="textSecondary">Sem leituras registradas.</ThemedText>
+
+                ) : (
+
+                  leituras.map((l) => (
+
+                    <View key={l.id} style={styles.leituraLinha}>
+
+                      <ThemedText type="small" themeColor="textSecondary">
+
+                        {new Date(l.registrada_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+
+                        {' · '}
+
+                        {l.tipo.toUpperCase()}
+
+                      </ThemedText>
+
+                      <View style={styles.leituraLinhaDir}>
+
+                        <ThemedText type="small">{l.tipo === 'fc' ? `${Math.round(l.valor)} bpm` : l.valor}</ThemedText>
+
+                        <Pressable onPress={() => onExcluirLeitura(sessao.id, l)} hitSlop={10}>
+
+                          <MaterialSymbol name="delete_outline" size={16} color={theme.textMuted} />
+
+                        </Pressable>
+
+                      </View>
+
+                    </View>
+
+                  ))
+
+                )}
+
+              </View>
+
+            ) : null}
+
+          </View>
+
+        );
+
+      })}
+
+    </View>
+
+  );
+
+}
+
+
+
 function ResumoCard({
   icone,
   cor,
@@ -618,34 +845,66 @@ function Metrica({ label, valor }: { label: string; valor: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  scrollDesktop: { paddingBottom: Spacing.six },
-  areaDesktop: { width: '100%', maxWidth: LARGURA_MAX_CONTEUDO, alignSelf: 'center', padding: Spacing.four, gap: Spacing.four },
-  faixaDesktop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  faixaIdentidade: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  botaoIniciarDesktop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    borderRadius: Radius.lg,
-  },
-  tabela: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, overflow: 'hidden' },
-  tabelaLinha: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  tabelaCabecalho: { paddingVertical: Spacing.two },
-  tabelaColData: { flex: 2.2 },
-  tabelaColNum: { flex: 0.8, textAlign: 'right' },
-  tabelaColNota: { flex: 3, minWidth: 0 },
-  tabelaColAcao: { width: 32, alignItems: 'flex-end' },
-  tabelaDetalhe: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.three, gap: Spacing.two },
+const styles = StyleSheet.create({
+
+  scrollDesktop: { paddingBottom: Spacing.six },
+  entradas: { gap: Spacing.two },
+  entradaCard: { flex: 1, gap: Spacing.two },
+  entradaTopo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  entradaAcao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
+
+  areaDesktop: { width: '100%', maxWidth: LARGURA_MAX_CONTEUDO, alignSelf: 'center', padding: Spacing.four, gap: Spacing.four },
+
+  faixaDesktop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+
+  faixaIdentidade: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+
+  botaoIniciarDesktop: {
+
+    flexDirection: 'row',
+
+    alignItems: 'center',
+
+    gap: Spacing.two,
+
+    paddingHorizontal: Spacing.four,
+
+    paddingVertical: Spacing.three,
+
+    borderRadius: Radius.lg,
+
+  },
+
+  tabela: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, overflow: 'hidden' },
+
+  tabelaLinha: {
+
+    flexDirection: 'row',
+
+    alignItems: 'center',
+
+    gap: Spacing.three,
+
+    paddingHorizontal: Spacing.three,
+
+    paddingVertical: Spacing.three,
+
+    borderBottomWidth: StyleSheet.hairlineWidth,
+
+  },
+
+  tabelaCabecalho: { paddingVertical: Spacing.two },
+
+  tabelaColData: { flex: 2.2 },
+
+  tabelaColNum: { flex: 0.8, textAlign: 'right' },
+
+  tabelaColNota: { flex: 3, minWidth: 0 },
+
+  tabelaColAcao: { width: 32, alignItems: 'flex-end' },
+
+  tabelaDetalhe: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.three, gap: Spacing.two },
+
 
   container: { flex: 1 },
   safeArea: { flex: 1 },

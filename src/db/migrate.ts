@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { MIGRATIONS } from './schema';
 
-const TABELAS_COM_UUID = ['clientes', 'sessoes', 'leituras'] as const;
+const TABELAS_COM_UUID = ['clientes', 'sessoes', 'leituras', 'anamneses', 'avaliacoes'] as const;
 
 // Roda só os passos de MIGRATIONS ainda não aplicados neste banco (controlado por
 // PRAGMA user_version), depois garante que toda linha tem um uuid — necessário pra

@@ -1,9 +1,16 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, Platform } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
+import {
+  CamposCliente,
+  dadosDoForm,
+  FORM_CLIENTE_VAZIO,
+  validarFormCliente,
+  type FormCliente,
+} from '@/components/campos-cliente';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -14,14 +21,17 @@ import { useTheme } from '@/hooks/use-theme';
 export default function NovoCliente() {
   const db = useSQLiteContext();
   const theme = useTheme();
-  const [nome, setNome] = useState('');
-  const [contato, setContato] = useState('');
+  const [form, setForm] = useState<FormCliente>(FORM_CLIENTE_VAZIO);
+  const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
   async function salvar() {
-    if (!nome.trim() || salvando) return;
+    if (salvando) return;
+    const problema = validarFormCliente(form);
+    setErro(problema);
+    if (problema) return;
     setSalvando(true);
-    const id = await criarCliente(db, nome, contato || null);
+    const id = await criarCliente(db, dadosDoForm(form));
     router.replace({ pathname: '/cliente/[id]', params: { id: String(id) } });
   }
 
@@ -39,47 +49,28 @@ export default function NovoCliente() {
           </Pressable>
         </View>
 
-        <View style={styles.form}>
-          <View style={styles.campo}>
-            <ThemedText type="label" themeColor="textMuted">
-              Nome
-            </ThemedText>
-            <TextInput
-              value={nome}
-              onChangeText={setNome}
-              placeholder="Nome do cliente"
-              placeholderTextColor={theme.textMuted}
-              autoFocus
-              style={[styles.input, { backgroundColor: theme.backgroundElement, color: theme.text }]}
-            />
-          </View>
+        <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+          <CamposCliente valor={form} onChange={setForm} autoFocusNome />
+          <ThemedText type="small" themeColor="textMuted">
+            Só o nome é obrigatório. O resto pode ser preenchido depois, na anamnese ou na avaliação.
+          </ThemedText>
 
-          <View style={styles.campo}>
-            <ThemedText type="label" themeColor="textMuted">
-              Contato (opcional)
+          {erro ? (
+            <ThemedText type="small" style={{ color: theme.danger }}>
+              {erro}
             </ThemedText>
-            <TextInput
-              value={contato}
-              onChangeText={setContato}
-              placeholder="WhatsApp, e-mail..."
-              placeholderTextColor={theme.textMuted}
-              style={[styles.input, { backgroundColor: theme.backgroundElement, color: theme.text }]}
-            />
-          </View>
+          ) : null}
 
           <Pressable
             onPress={salvar}
-            disabled={!nome.trim() || salvando}
-            style={[
-              styles.botao,
-              { backgroundColor: theme.accent, opacity: !nome.trim() || salvando ? 0.5 : 1 },
-            ]}
+            disabled={!form.nome.trim() || salvando}
+            style={[styles.botao, { backgroundColor: theme.accent, opacity: !form.nome.trim() || salvando ? 0.5 : 1 }]}
           >
             <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
               Salvar cliente
             </ThemedText>
           </Pressable>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -103,13 +94,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     padding: Spacing.three,
     gap: Spacing.three,
-  },
-  campo: { gap: Spacing.one },
-  input: {
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + 2,
-    fontSize: 16,
   },
   botao: {
     marginTop: Spacing.two,

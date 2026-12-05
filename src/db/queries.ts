@@ -1,11 +1,18 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+export type Sexo = 'F' | 'M';
+
 export type Cliente = {
   id: number;
   nome: string;
   contato: string | null;
   criado_em: string;
+  nascimento: string | null; // AAAA-MM-DD
+  sexo: Sexo | null;
+  altura_cm: number | null;
+  objetivo: string | null;
+  frequencia_semanal: number | null;
   uuid: string;
   atualizado_em: string;
   sincronizado_em: string | null;
@@ -141,30 +148,57 @@ export async function buscarCliente(db: SQLiteDatabase, id: number): Promise<Cli
   return db.getFirstAsync<Cliente>(`SELECT * FROM clientes WHERE id = ?`, [id]);
 }
 
-export async function criarCliente(
-  db: SQLiteDatabase,
-  nome: string,
-  contato: string | null,
-): Promise<number> {
+// Dados do cadastro do cliente além do nome. Todos opcionais: o cadastro rápido continua sendo
+// só o nome, e o resto é preenchido quando o profissional fizer a anamnese/avaliação.
+export type DadosCliente = {
+  nome: string;
+  contato?: string | null;
+  nascimento?: string | null;
+  sexo?: Sexo | null;
+  altura_cm?: number | null;
+  objetivo?: string | null;
+  frequencia_semanal?: number | null;
+};
+
+export async function criarCliente(db: SQLiteDatabase, dados: DadosCliente): Promise<number> {
   const agora = new Date().toISOString();
   const resultado = await db.runAsync(
-    `INSERT INTO clientes (nome, contato, criado_em, uuid, atualizado_em) VALUES (?, ?, ?, ?, ?)`,
-    [nome.trim(), contato?.trim() || null, agora, Crypto.randomUUID(), agora],
+    `INSERT INTO clientes (nome, contato, nascimento, sexo, altura_cm, objetivo, frequencia_semanal, criado_em, uuid, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      dados.nome.trim(),
+      dados.contato?.trim() || null,
+      dados.nascimento || null,
+      dados.sexo ?? null,
+      dados.altura_cm ?? null,
+      dados.objetivo?.trim() || null,
+      dados.frequencia_semanal ?? null,
+      agora,
+      Crypto.randomUUID(),
+      agora,
+    ],
   );
   return resultado.lastInsertRowId;
 }
 
-export async function atualizarCliente(
-  db: SQLiteDatabase,
-  id: number,
-  nome: string,
-  contato: string | null,
-): Promise<void> {
-  await db.runAsync(`UPDATE clientes SET nome = ?, contato = ? WHERE id = ?`, [
-    nome.trim(),
-    contato?.trim() || null,
-    id,
-  ]);
+// Grava atualizado_em também: sem isso a edição nunca era marcada como pendente e não subia
+// na sincronização (bug anterior a esta função ganhar os campos novos).
+export async function atualizarCliente(db: SQLiteDatabase, id: number, dados: DadosCliente): Promise<void> {
+  await db.runAsync(
+    `UPDATE clientes SET nome = ?, contato = ?, nascimento = ?, sexo = ?, altura_cm = ?, objetivo = ?,
+       frequencia_semanal = ?, atualizado_em = ? WHERE id = ?`,
+    [
+      dados.nome.trim(),
+      dados.contato?.trim() || null,
+      dados.nascimento || null,
+      dados.sexo ?? null,
+      dados.altura_cm ?? null,
+      dados.objetivo?.trim() || null,
+      dados.frequencia_semanal ?? null,
+      new Date().toISOString(),
+      id,
+    ],
+  );
 }
 
 // Cascateia pra sessões e leituras do cliente via ON DELETE CASCADE (schema.ts) — requer
@@ -320,4 +354,132 @@ export async function atualizarLeitura(
 
 export async function excluirLeitura(db: SQLiteDatabase, id: number): Promise<void> {
   await db.runAsync(`DELETE FROM leituras WHERE id = ?`, [id]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Anamnese (etapa 01) — uma por cliente, atualizada no lugar.
+
+export type RespostasAnamnese = Record<string, string | string[]>;
+
+export type Anamnese = {
+  id: number;
+  cliente_id: number;
+  respostas: RespostasAnamnese;
+  criado_em: string;
+  atualizado_em: string;
+};
+
+export async function buscarAnamnese(db: SQLiteDatabase, clienteId: number): Promise<Anamnese | null> {
+  const linha = await db.getFirstAsync<Omit<Anamnese, 'respostas'> & { respostas: string }>(
+    `SELECT id, cliente_id, respostas, criado_em, atualizado_em FROM anamneses WHERE cliente_id = ?`,
+    [clienteId],
+  );
+  if (!linha) return null;
+  return { ...linha, respostas: lerJson<RespostasAnamnese>(linha.respostas, {}) };
+}
+
+export async function salvarAnamnese(
+  db: SQLiteDatabase,
+  clienteId: number,
+  respostas: RespostasAnamnese,
+): Promise<void> {
+  const agora = new Date().toISOString();
+  const json = JSON.stringify(respostas);
+  const existente = await db.getFirstAsync<{ id: number }>(`SELECT id FROM anamneses WHERE cliente_id = ?`, [clienteId]);
+  if (existente) {
+    await db.runAsync(`UPDATE anamneses SET respostas = ?, atualizado_em = ? WHERE id = ?`, [json, agora, existente.id]);
+  } else {
+    // O uuid da anamnese é o do cliente (uma por cliente): dois aparelhos — ou o profissional e
+    // o aluno — que criem a anamnese do mesmo cliente antes de sincronizar gravam a MESMA linha
+    // remota, em vez de duas anamneses concorrentes.
+    const cliente = await db.getFirstAsync<{ uuid: string }>(`SELECT uuid FROM clientes WHERE id = ?`, [clienteId]);
+    await db.runAsync(
+      `INSERT INTO anamneses (cliente_id, respostas, criado_em, uuid, atualizado_em) VALUES (?, ?, ?, ?, ?)`,
+      [clienteId, json, agora, cliente?.uuid ?? Crypto.randomUUID(), agora],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Avaliação física (etapa 02) — uma linha por data; cada uma guarda só os pilares medidos nela.
+// O tipo dos dados está em src/constants/avaliacao.ts.
+
+export type DadosAvaliacao = Record<string, Record<string, number | string>>;
+
+export type Avaliacao = {
+  id: number;
+  cliente_id: number;
+  data: string; // AAAA-MM-DD
+  dados: DadosAvaliacao;
+  metas: string | null;
+  proxima_em: string | null;
+  criado_em: string;
+  atualizado_em: string;
+};
+
+type LinhaAvaliacao = Omit<Avaliacao, 'dados'> & { dados: string };
+
+function paraAvaliacao(linha: LinhaAvaliacao): Avaliacao {
+  return { ...linha, dados: lerJson<DadosAvaliacao>(linha.dados, {}) };
+}
+
+// Mais recente primeiro.
+export async function listarAvaliacoes(db: SQLiteDatabase, clienteId: number): Promise<Avaliacao[]> {
+  const linhas = await db.getAllAsync<LinhaAvaliacao>(
+    `SELECT id, cliente_id, data, dados, metas, proxima_em, criado_em, atualizado_em
+     FROM avaliacoes WHERE cliente_id = ? ORDER BY data DESC, criado_em DESC`,
+    [clienteId],
+  );
+  return linhas.map(paraAvaliacao);
+}
+
+export async function buscarAvaliacao(db: SQLiteDatabase, id: number): Promise<Avaliacao | null> {
+  const linha = await db.getFirstAsync<LinhaAvaliacao>(
+    `SELECT id, cliente_id, data, dados, metas, proxima_em, criado_em, atualizado_em FROM avaliacoes WHERE id = ?`,
+    [id],
+  );
+  return linha ? paraAvaliacao(linha) : null;
+}
+
+export async function salvarAvaliacao(
+  db: SQLiteDatabase,
+  avaliacao: { id?: number; cliente_id: number; data: string; dados: DadosAvaliacao; metas: string | null; proxima_em: string | null },
+): Promise<number> {
+  const agora = new Date().toISOString();
+  const json = JSON.stringify(avaliacao.dados);
+  if (avaliacao.id) {
+    await db.runAsync(
+      `UPDATE avaliacoes SET data = ?, dados = ?, metas = ?, proxima_em = ?, atualizado_em = ? WHERE id = ?`,
+      [avaliacao.data, json, avaliacao.metas?.trim() || null, avaliacao.proxima_em || null, agora, avaliacao.id],
+    );
+    return avaliacao.id;
+  }
+  const resultado = await db.runAsync(
+    `INSERT INTO avaliacoes (cliente_id, data, dados, metas, proxima_em, criado_em, uuid, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      avaliacao.cliente_id,
+      avaliacao.data,
+      json,
+      avaliacao.metas?.trim() || null,
+      avaliacao.proxima_em || null,
+      agora,
+      Crypto.randomUUID(),
+      agora,
+    ],
+  );
+  return resultado.lastInsertRowId;
+}
+
+export async function excluirAvaliacao(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync(`DELETE FROM avaliacoes WHERE id = ?`, [id]);
+}
+
+function lerJson<T>(texto: string | null, padrao: T): T {
+  if (!texto) return padrao;
+  try {
+    return JSON.parse(texto) as T;
+  } catch {
+    return padrao;
+  }
 }
