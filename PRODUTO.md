@@ -196,6 +196,13 @@ a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho
    **Ainda sem teste:** PDFs (precisa de build novo), monitor BLE, exclusões entre dois aparelhos,
    conta do aluno no celular dele, bem-estar do aluno.
 8. ~~Fechar a Fase 3~~ — feito em 2026-12-06. Séries, zona ao vivo (digitando a FC) e resumo testados no aparelho; falta só o monitor BLE.
+9. **Sessões antigas encerradas (2026-12-06)** — as 6 sessões de setembro do cliente de teste
+   Joao_Teste que estavam "em andamento" foram finalizadas pelo fluxo normal (Finalizar → consolidar);
+   nada foi excluído. Como o término foi gravado hoje, elas ficam com duração de ~1.700–1.850 h e
+   distorcem a "duração média". Decidir: excluir essas sessões de teste ou corrigir a duração.
+   O app não tem "pausar sessão"; se o profissional precisar, é uma funcionalidade nova.
+10. **Dados de teste restantes no Joao_Teste**: um treino, uma sessão consolidada, um CMJ,
+    nascimento/sexo e o código de convite Q6BEZ6A3 (não usado).
 
 ## Assinatura (planejado, ainda não implementado)
 
