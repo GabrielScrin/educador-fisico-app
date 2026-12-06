@@ -26,6 +26,9 @@ export async function sincronizarTudo(db: SQLiteDatabase): Promise<ResultadoSinc
   let recebidos = 0;
   let conflitos = 0;
 
+  // Exclusões primeiro, pra o pull logo abaixo não trazer de volta o que foi apagado aqui.
+  await enviarExclusoes(db);
+
   const clientes = await enviarClientes(db);
   const sessoes = await enviarSessoes(db);
   const leituras = await enviarLeituras(db);
@@ -40,7 +43,46 @@ export async function sincronizarTudo(db: SQLiteDatabase): Promise<ResultadoSinc
   recebidos += await receberPorCliente(db, 'anamneses');
   recebidos += await receberPorCliente(db, 'avaliacoes');
 
+  await removerExcluidosRemotamente(db);
+
   return { enviados, recebidos, conflitos };
+}
+
+const TABELAS_SYNC = ['clientes', 'sessoes', 'leituras', 'anamneses', 'avaliacoes'] as const;
+
+// Apaga na nuvem o que foi apagado aqui (anotado pelos gatilhos da migração 5). A nuvem apaga
+// em cascata, mas cada uuid é enviado mesmo assim — apagar o que já não existe é inofensivo.
+async function enviarExclusoes(db: SQLiteDatabase): Promise<void> {
+  for (const tabela of TABELAS_SYNC) {
+    const linhas = await db.getAllAsync<{ uuid: string }>(`SELECT uuid FROM exclusoes WHERE tabela = ?`, [tabela]);
+    if (linhas.length === 0) continue;
+    const ids = linhas.map((l) => l.uuid);
+    const { error } = await supabase.from(tabela).delete().in('id', ids);
+    if (error) throw new Error(`Falha ao excluir em ${tabela}: ${error.message}`);
+    for (const id of ids) await db.runAsync(`DELETE FROM exclusoes WHERE tabela = ? AND uuid = ?`, [tabela, id]);
+  }
+}
+
+// Lado inverso: outro aparelho apagou uma linha que este aparelho já tinha sincronizado. Se a
+// linha não tem edição pendente e sumiu da nuvem, apaga aqui também. Só roda com sessão ativa —
+// sem login a consulta volta vazia sem erro e apagaria tudo.
+async function removerExcluidosRemotamente(db: SQLiteDatabase): Promise<void> {
+  const { data: sessao } = await supabase.auth.getSession();
+  if (!sessao.session) return;
+  for (const tabela of TABELAS_SYNC) {
+    const { data, error } = await supabase.from(tabela).select('id');
+    if (error) throw new Error(`Falha ao buscar ${tabela}: ${error.message}`);
+    const remotos = new Set((data ?? []).map((r) => r.id as string));
+    const locais = await db.getAllAsync<{ uuid: string; atualizado_em: string; sincronizado_em: string }>(
+      `SELECT uuid, atualizado_em, sincronizado_em FROM ${tabela} WHERE uuid IS NOT NULL AND sincronizado_em IS NOT NULL`,
+    );
+    for (const local of locais) {
+      if (remotos.has(local.uuid) || pendenteLocal(local)) continue;
+      await db.runAsync(`DELETE FROM ${tabela} WHERE uuid = ?`, [local.uuid]);
+      // O gatilho anotou a exclusão como se fosse local; ela já aconteceu na nuvem.
+      await db.runAsync(`DELETE FROM exclusoes WHERE tabela = ? AND uuid = ?`, [tabela, local.uuid]);
+    }
+  }
 }
 
 // Compara, para cada linha pendente de envio, a última vez que ESTE aparelho sincronizou essa
@@ -64,7 +106,13 @@ async function contarConflitos(
   let conflitos = 0;
   for (const linha of pendentes) {
     const remoto = atualizadoEmRemoto.get(linha.uuid);
-    if (remoto && linha.sincronizado_em && remoto > linha.sincronizado_em && remoto !== linha.atualizado_em) {
+    // Datas, não texto: o Postgres devolve "+00:00" e o app grava "Z".
+    if (
+      remoto &&
+      linha.sincronizado_em &&
+      maisNovo(remoto, linha.sincronizado_em) &&
+      Date.parse(remoto) !== Date.parse(linha.atualizado_em)
+    ) {
       conflitos++;
     }
   }
@@ -298,7 +346,7 @@ function maisNovo(a: string, b: string): boolean {
 }
 
 function pendenteLocal(linha: { atualizado_em: string; sincronizado_em: string | null }): boolean {
-  return linha.sincronizado_em === null || linha.sincronizado_em < linha.atualizado_em;
+  return linha.sincronizado_em === null || Date.parse(linha.sincronizado_em) < Date.parse(linha.atualizado_em);
 }
 
 // Colunas de conteúdo de cada tabela (as de controle — uuid, cliente, carimbos — são comuns).

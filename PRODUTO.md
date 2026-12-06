@@ -141,6 +141,24 @@ de evolução; relatórios em PDF das duas (nome e CREF do profissional vêm de 
 perguntas da anamnese e as faixas de classificação **precisam da revisão do Rafael**. Falta da
 Fase 1: a conta do aluno respondendo a anamnese.
 
+### Pendências (registradas em 2026-12-06, o usuário revisa em 2026-12-07)
+
+1. ~~Aplicar a migração no Supabase~~ — **feito em 2026-12-06** (API de gerenciamento, colunas e
+   tabelas conferidas). Já pode dar push.
+2. **Revisão clínica do Rafael** — texto das perguntas da anamnese (`src/constants/anamnese.ts`) e
+   faixas de classificação (`src/constants/avaliacao.ts`). VO₂, salto e sentar-levantar ficam com
+   classificação escolhida pelo profissional.
+3. **Build nativo novo** do app no celular (entraram `expo-print` e `expo-sharing`).
+4. ~~Bug de sincronização das exclusões~~ — **corrigido em 2026-12-06** (migração local 5 com
+   gatilhos + tabela `exclusoes`; datas comparadas com `Date.parse`). **Falta testar em aparelho
+   físico** (exclusão num aparelho some no outro).
+5. **Conta do aluno** (fecha a Fase 1; reaproveitada na prontidão da Fase 2): o profissional
+   convida/vincula o aluno ao cliente, o aluno responde a anamnese no próprio celular, com RLS
+   permitindo ler/gravar só a anamnese do seu cliente.
+6. **Biblioteca de exercícios (Fase 2)**: mídia do openGym não pode ser usada (app pago). Avaliar
+   free-exercise-db (confirmar a licença) ou vídeos gravados pelo profissional.
+7. Depois: Fase 2 (calendário, prescrição, prontidão) e Fase 3 (monitoramento, progresso).
+
 ## Assinatura (planejado, ainda não implementado)
 
 Decisão tomada em 2026-09-26: o app vai ganhar um serviço de assinatura (o educador físico paga

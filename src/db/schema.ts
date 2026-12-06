@@ -104,4 +104,30 @@ export const MIGRATIONS = [
   CREATE UNIQUE INDEX IF NOT EXISTS idx_avaliacoes_uuid ON avaliacoes(uuid);
   CREATE INDEX IF NOT EXISTS idx_avaliacoes_cliente ON avaliacoes(cliente_id);
   `,
+  // Exclusões na sincronização: antes, apagar uma linha só apagava no aparelho e o próximo pull a
+  // trazia de volta. Gatilhos anotam em "exclusoes" todo uuid já enviado à nuvem que foi apagado
+  // (inclusive por cascata); o sync apaga na nuvem e limpa a anotação (ver src/lib/sync.ts).
+  `
+  CREATE TABLE IF NOT EXISTS exclusoes (
+    tabela TEXT NOT NULL,
+    uuid TEXT NOT NULL,
+    PRIMARY KEY (tabela, uuid)
+  );
+
+  CREATE TRIGGER IF NOT EXISTS trg_clientes_excluido AFTER DELETE ON clientes
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('clientes', OLD.uuid); END;
+  CREATE TRIGGER IF NOT EXISTS trg_sessoes_excluido AFTER DELETE ON sessoes
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('sessoes', OLD.uuid); END;
+  CREATE TRIGGER IF NOT EXISTS trg_leituras_excluido AFTER DELETE ON leituras
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('leituras', OLD.uuid); END;
+  CREATE TRIGGER IF NOT EXISTS trg_anamneses_excluido AFTER DELETE ON anamneses
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('anamneses', OLD.uuid); END;
+  CREATE TRIGGER IF NOT EXISTS trg_avaliacoes_excluido AFTER DELETE ON avaliacoes
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('avaliacoes', OLD.uuid); END;
+  `,
 ];
