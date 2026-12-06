@@ -4,8 +4,6 @@
 //   - no celular, vira PDF com expo-print e abre a folha de compartilhamento (WhatsApp, e-mail...);
 //   - na web, abre o HTML numa janela nova e chama a impressão do navegador, onde dá para
 //     "Salvar como PDF". O expo-print na web imprime a página atual, não um HTML arbitrário.
-import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import {
@@ -209,6 +207,16 @@ export async function exportarPdf(html: string, titulo: string): Promise<void> {
     // Pequena espera para o navegador montar a página antes da impressão.
     setTimeout(() => janela.print(), 300);
     return;
+  }
+  // Carregados só aqui: um aparelho com build antigo (sem os módulos nativos) continua abrindo as
+  // telas e só falha, com mensagem clara, ao gerar o PDF.
+  let Print: typeof import('expo-print');
+  let Sharing: typeof import('expo-sharing');
+  try {
+    Print = require('expo-print');
+    Sharing = require('expo-sharing');
+  } catch {
+    throw new Error('Este app precisa ser atualizado (nova versão instalada) para gerar PDF.');
   }
   const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 }); // A4 em pontos
   if (await Sharing.isAvailableAsync()) {
