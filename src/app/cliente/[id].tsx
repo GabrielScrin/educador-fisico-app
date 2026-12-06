@@ -479,7 +479,7 @@ function EntradasArco({ clienteId, anamnese, ultimaAvaliacao }: { clienteId: num
   const theme = useTheme();
   const desktop = useLayoutDesktop();
   return (
-    <View style={[styles.entradas, desktop && { flexDirection: 'row' }]}>
+    <View style={[styles.entradas, desktop && { flexDirection: 'row', flexWrap: 'wrap' }]}>
       <EntradaCard
         icone="assignment"
         titulo="Anamnese"
@@ -509,6 +509,16 @@ function EntradasArco({ clienteId, anamnese, ultimaAvaliacao }: { clienteId: num
         acao="Abrir calendário"
         onPress={() => router.push({ pathname: '/cliente/[id]/calendario', params: { id: String(clienteId) } })}
         cor={theme.warning}
+      />
+      <EntradaCard
+        icone="trending_up"
+        titulo="Progresso"
+        descricao="Bem-estar, salto, VFC, esforço e dor ao longo do tempo"
+        status="Gráficos de prontidão e sessões"
+        ok={false}
+        acao="Ver progresso"
+        onPress={() => router.push({ pathname: '/cliente/[id]/progresso', params: { id: String(clienteId) } })}
+        cor={theme.accent}
       />
     </View>
   );
@@ -912,7 +922,7 @@ const styles = StyleSheet.create({
 
   scrollDesktop: { paddingBottom: Spacing.six },
   entradas: { gap: Spacing.two },
-  entradaCard: { flex: 1, gap: Spacing.two },
+  entradaCard: { flex: 1, gap: Spacing.two, minWidth: 240 },
   entradaTopo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   entradaAcao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
 

@@ -149,9 +149,20 @@ e a **prontidão** do dia: índice de bem-estar (6 itens, ≥80% alta / 60–79%
 reduzir), salto vertical (CMJ) e VFC (lnRMSSD) comparados com a média e o DP do próprio cliente
 (−0,5 e −1 DP). Exercícios têm só sugestão de nomes (sem mídia de terceiros); o vídeo é um link que o
 profissional cola. Tabelas `treinos` e `prontidoes` (migração `20261207_fase2.sql`, já aplicada).
-Falta da Fase 2: aluno responder o bem-estar no próprio celular, gráfico de CMJ/bem-estar
-(vem com o progresso da Fase 3), PDF da prescrição, visão semanal do calendário, e a revisão do
+O aluno responde o bem-estar do dia no próprio celular (início do aluno → "Bem-estar de hoje";
+função `registrar_meu_bem_estar`, migração `20261208`; uma resposta por dia, o índice é calculado no
+banco). Falta da Fase 2: PDF da prescrição, visão semanal do calendário, e a revisão do
 Rafael nas opções do questionário de bem-estar e no mínimo de 3 medidas para comparar.
+
+**Fase 3 — feita no lado do profissional (2026-12-06):** no resumo da sessão, o cartão "Carga da
+sessão": **carga interna** (FC média e pico em % da FC máxima — Tanaka, 208 − 0,7 × idade —, tempo
+por zona Z1–Z5 e calorias pela fórmula de Keytel, que pede peso da avaliação e sexo) e **carga
+externa prescrita** (exercícios, séries, repetições e volume em kg do treino de força do dia).
+Tempo por zona e calorias são estimativas a partir das leituras de FC pontuais (cada leitura vale
+até a próxima, no máximo 5 min). Perfil do cliente → "Progresso": bem-estar com contagem por faixa,
+CMJ e VFC com média/DP/CV, esforço e dor das sessões. **Falta da Fase 3:** registrar a carga
+executada série a série durante a sessão (hoje só há a prescrita), tela de monitoramento ao vivo com
+% da FC máxima e zona em tempo real, e a revisão do Rafael nos limites das zonas e nas fórmulas.
 
 ### Pendências (registradas em 2026-12-06, o usuário revisa em 2026-12-07)
 
@@ -174,7 +185,7 @@ Rafael nas opções do questionário de bem-estar e no mínimo de 3 medidas para
    free-exercise-db (confirmar a licença) ou vídeos gravados pelo profissional.
 7. **Testar no Android (fazer depois)**: exclusões entre dois aparelhos, convite do aluno ponta a ponta
    (gerar código → "Sou aluno" → responder → chegar no app do profissional), anamnese e avaliação com PDF.
-8. Depois: Fase 3 (monitoramento, progresso).
+8. Fechar a Fase 3: carga executada série a série e monitoramento ao vivo (ver acima).
 
 ## Assinatura (planejado, ainda não implementado)
 

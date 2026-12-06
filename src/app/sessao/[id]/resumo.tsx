@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
+import { CargaSessao } from '@/components/carga-sessao';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -177,6 +178,8 @@ export default function ResumoSessao() {
               ) : null}
             </View>
           </View>
+
+          <CargaSessao cliente={cliente} sessao={sessao} leituras={leituras} />
 
           {curva.length > 1 ? (
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
