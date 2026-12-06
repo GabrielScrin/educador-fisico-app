@@ -31,6 +31,7 @@ import {
 import { formatarDataCurta } from '@/constants/avaliacao';
 import { useTheme } from '@/hooks/use-theme';
 import { useDialogo } from '@/components/dialogo';
+import { supabase } from '@/lib/supabase';
 import { LARGURA_MAX_CONTEUDO, useLayoutDesktop } from '@/hooks/use-layout-desktop';
 
 function formatarData(iso: string) {
@@ -354,6 +355,7 @@ export default function PerfilCliente() {
           </View>
 
           <EntradasArco clienteId={clienteId} anamnese={anamnese} ultimaAvaliacao={ultimaAvaliacao} />
+          {cliente ? <ConviteAluno cliente={cliente} /> : null}
 
           {/* Resumo geral */}
           <View style={styles.bento}>
@@ -498,6 +500,57 @@ function EntradasArco({ clienteId, anamnese, ultimaAvaliacao }: { clienteId: num
         onPress={() => router.push({ pathname: '/cliente/[id]/avaliacao', params: { id: String(clienteId) } })}
         cor={theme.secondary}
       />
+    </View>
+  );
+}
+
+// Convite do aluno: gera o código que ele digita em "Sou aluno" para responder a anamnese no
+// próprio celular. O cliente precisa já estar na nuvem (a função do banco confere).
+function ConviteAluno({ cliente }: { cliente: Cliente }) {
+  const theme = useTheme();
+  const alertar = useDialogo();
+  const [codigo, setCodigo] = useState<string | null>(null);
+  const [gerando, setGerando] = useState(false);
+
+  async function gerar() {
+    if (gerando) return;
+    setGerando(true);
+    const { data, error } = await supabase.rpc('gerar_convite', { p_cliente: cliente.uuid });
+    setGerando(false);
+    if (error) {
+      const naoSincronizado = error.message.includes('Cliente não encontrado');
+      alertar(
+        'Não foi possível gerar o código',
+        naoSincronizado ? 'Este cliente ainda não foi sincronizado. Sincronize em Ajustes (com internet) e tente de novo.' : error.message,
+      );
+      return;
+    }
+    setCodigo(data as string);
+  }
+
+  return (
+    <View style={[styles.card, { backgroundColor: theme.backgroundElement, gap: Spacing.two }]}>
+      <View style={styles.entradaTopo}>
+        <MaterialSymbol name="smartphone" size={20} color={theme.accent} />
+        <ThemedText type="smallBold" style={{ flex: 1 }}>Aluno responde no celular</ThemedText>
+      </View>
+      {codigo ? (
+        <>
+          <ThemedText type="title" selectable style={{ letterSpacing: 4 }}>{codigo}</ThemedText>
+          <ThemedText type="small" themeColor="textMuted">
+            Passe este código ao aluno. Ele abre o app, toca em &ldquo;Sou aluno&rdquo; e cria a conta com ele. Vale para um único uso.
+          </ThemedText>
+        </>
+      ) : (
+        <ThemedText type="small" themeColor="textMuted">
+          Gere um código de convite para o aluno responder a anamnese sozinho.
+        </ThemedText>
+      )}
+      <Pressable onPress={gerar} disabled={gerando} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
+        <ThemedText type="small" style={{ color: theme.accent, fontSize: 14 }}>
+          {gerando ? 'Gerando...' : codigo ? 'Gerar outro código' : 'Convidar aluno'}
+        </ThemedText>
+      </Pressable>
     </View>
   );
 }

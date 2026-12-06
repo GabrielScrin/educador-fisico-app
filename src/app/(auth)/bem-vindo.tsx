@@ -119,6 +119,12 @@ export default function BemVindo() {
                   >
                     <ThemedText type="smallBold">Já tenho conta · Entrar</ThemedText>
                   </Pressable>
+                  <Pressable
+                    onPress={() => router.push('/(auth)/entrada-aluno')}
+                    style={[styles.botaoSecundario, desktop && styles.botaoPrincipalDesktop, { borderColor: theme.border }]}
+                  >
+                    <ThemedText type="smallBold">Sou aluno · tenho um código</ThemedText>
+                  </Pressable>
                   {!desktop && (
                     <Pressable onPress={instalar} style={[styles.botaoSecundario, { borderColor: theme.border }]}>
                       <ThemedText type="smallBold">Instalar no celular</ThemedText>

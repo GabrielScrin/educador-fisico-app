@@ -152,9 +152,12 @@ Fase 1: a conta do aluno respondendo a anamnese.
 4. ~~Bug de sincronização das exclusões~~ — **corrigido em 2026-12-06** (migração local 5 com
    gatilhos + tabela `exclusoes`; datas comparadas com `Date.parse`). **Falta testar em aparelho
    físico** (exclusão num aparelho some no outro).
-5. **Conta do aluno** (fecha a Fase 1; reaproveitada na prontidão da Fase 2): o profissional
-   convida/vincula o aluno ao cliente, o aluno responde a anamnese no próprio celular, com RLS
-   permitindo ler/gravar só a anamnese do seu cliente.
+5. ~~Conta do aluno~~ — **implementada em 2026-12-06** (migração `20261206_aluno.sql` já aplicada). O
+   profissional toca em "Convidar aluno" no perfil do cliente e passa o código (8 caracteres, uso
+   único); o aluno abre "Sou aluno", cria a conta com o código e responde a anamnese no celular
+   (`src/app/aluno`). O aluno não acessa as tabelas: só funções que enxergam o cliente dele, e o
+   resumo/nível do profissional nunca são sobrescritos. Testado na nuvem com usuários temporários;
+   **falta testar no aparelho** (e o cliente precisa estar sincronizado antes de gerar o código).
 6. **Biblioteca de exercícios (Fase 2)**: mídia do openGym não pode ser usada (app pago). Avaliar
    free-exercise-db (confirmar a licença) ou vídeos gravados pelo profissional.
 7. Depois: Fase 2 (calendário, prescrição, prontidão) e Fase 3 (monitoramento, progresso).

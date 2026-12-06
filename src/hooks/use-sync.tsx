@@ -27,7 +27,9 @@ const SyncContext = createContext<SyncState>({
 // além de expor sincronizarAgora() pro botão manual em Ajustes. Nunca mostra "sincronizado" sem
 // ter sincronizado de verdade: estado reflete a última chamada real, sucesso ou erro.
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const { session } = useAuth();
+  const { session: sessaoAuth, aluno } = useAuth();
+  // Conta de aluno não tem dados locais nem sincroniza (usa o Supabase direto, ver src/app/aluno).
+  const session = aluno ? null : sessaoAuth;
   const db = useSQLiteContext();
   const [estado, setEstado] = useState<EstadoSync>('ocioso');
   const [ultimaSincronizacao, setUltimaSincronizacao] = useState<Date | null>(null);

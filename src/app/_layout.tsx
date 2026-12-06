@@ -79,7 +79,7 @@ function RootNavigator() {
     Inter_800ExtraBold,
     MaterialSymbols_400Regular,
   });
-  const { session, carregando } = useAuth();
+  const { session, carregando, aluno } = useAuth();
   const desktop = useLayoutDesktop();
   const pronto = fontsLoaded && !carregando;
 
@@ -103,7 +103,10 @@ function RootNavigator() {
 
   const navegacao = (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!session}>
+      <Stack.Protected guard={!!session && !!aluno}>
+        <Stack.Screen name="aluno/index" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session && !aluno}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="cliente/novo" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />
         <Stack.Screen name="cliente/[id]" options={{ contentStyle: AREA_WEB }} />
@@ -125,7 +128,7 @@ function RootNavigator() {
   // (inclusive as de detalhe). Visitante e celular veem só a navegação normal.
   return (
     <View style={styles.fundoWeb}>
-      {desktop && session ? (
+      {desktop && session && !aluno ? (
         <View style={styles.shell}>
           <MenuLateral />
           <View style={styles.areaShell}>{navegacao}</View>

@@ -11,6 +11,7 @@ export default function AuthLayout() {
       <Stack.Screen name="bem-vindo" />
       <Stack.Screen name="login" />
       <Stack.Screen name="cadastro" />
+      <Stack.Screen name="entrada-aluno" />
     </Stack>
   );
 }
