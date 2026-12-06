@@ -105,6 +105,8 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!session && !!aluno}>
         <Stack.Screen name="aluno/index" />
+        <Stack.Screen name="aluno/anamnese" />
+        <Stack.Screen name="aluno/bem-estar" />
       </Stack.Protected>
       <Stack.Protected guard={!!session && !aluno}>
         <Stack.Screen name="(tabs)" />
