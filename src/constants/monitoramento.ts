@@ -65,7 +65,7 @@ export function caloriasKeytel(p: { fcMedia: number; pesoKg: number; idade: numb
   return Math.max(0, Math.round(porMinuto * p.minutos));
 }
 
-function numero(texto: string): number | null {
+export function numero(texto: string): number | null {
   const m = texto.replace(',', '.').match(/-?\d+(\.\d+)?/);
   return m ? Number(m[0]) : null;
 }
@@ -92,4 +92,17 @@ export function cargaExternaPrescrita(exercicios: ExercicioForca[]): CargaExtern
     volumeKg += s * r * c;
   }
   return { exercicios: nomeados, series, repeticoes, volumeKg };
+}
+
+export type SerieFeita = { exercicio: string; repeticoes: number; carga_kg: number };
+
+// Carga externa EXECUTADA: o que foi registrado série a série durante a sessão.
+export function cargaExternaExecutada(series: SerieFeita[]): CargaExterna {
+  const nomes = new Set(series.map((s) => s.exercicio.trim().toLowerCase()));
+  return {
+    exercicios: nomes.size,
+    series: series.length,
+    repeticoes: series.reduce((a, s) => a + s.repeticoes, 0),
+    volumeKg: series.reduce((a, s) => a + s.repeticoes * s.carga_kg, 0),
+  };
 }

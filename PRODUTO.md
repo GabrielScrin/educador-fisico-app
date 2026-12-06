@@ -160,9 +160,15 @@ por zona Z1–Z5 e calorias pela fórmula de Keytel, que pede peso da avaliaçã
 externa prescrita** (exercícios, séries, repetições e volume em kg do treino de força do dia).
 Tempo por zona e calorias são estimativas a partir das leituras de FC pontuais (cada leitura vale
 até a próxima, no máximo 5 min). Perfil do cliente → "Progresso": bem-estar com contagem por faixa,
-CMJ e VFC com média/DP/CV, esforço e dor das sessões. **Falta da Fase 3:** registrar a carga
-executada série a série durante a sessão (hoje só há a prescrita), tela de monitoramento ao vivo com
-% da FC máxima e zona em tempo real, e a revisão do Rafael nos limites das zonas e nas fórmulas.
+CMJ e VFC com média/DP/CV, esforço e dor das sessões.
+
+**Fase 3 — fechada (2026-12-06):** na tela da sessão, o cartão de FC mostra % da FC máxima e zona
+(Z1–Z5) em tempo real — com monitor Bluetooth conectado vale o bpm ao vivo, senão a última FC
+registrada — e o cartão "Carga executada" registra, série a série, repetições e carga reais por
+exercício (os do treino prescrito do dia, mais "outro exercício"; sugere a última carga usada).
+Tabela local `series_executadas` (migração 7), nuvem `20261209_series_executadas.sql` (aplicada) e
+sync por cliente. O resumo da sessão mostra a carga executada e o % do volume prescrito. **Falta:**
+a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho.
 
 ### Pendências (registradas em 2026-12-06, o usuário revisa em 2026-12-07)
 
@@ -185,7 +191,7 @@ executada série a série durante a sessão (hoje só há a prescrita), tela de 
    free-exercise-db (confirmar a licença) ou vídeos gravados pelo profissional.
 7. **Testar no Android (fazer depois)**: exclusões entre dois aparelhos, convite do aluno ponta a ponta
    (gerar código → "Sou aluno" → responder → chegar no app do profissional), anamnese e avaliação com PDF.
-8. Fechar a Fase 3: carga executada série a série e monitoramento ao vivo (ver acima).
+8. ~~Fechar a Fase 3~~ — feito em 2026-12-06. **Testar no aparelho (por último):** registrar séries na sessão, ver zona ao vivo (digitando FC e com monitor BLE) e o resumo.
 
 ## Assinatura (planejado, ainda não implementado)
 

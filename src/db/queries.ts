@@ -246,6 +246,8 @@ export async function buscarSessao(db: SQLiteDatabase, id: number): Promise<Sess
 
 // Cascateia pra leituras da sessão via ON DELETE CASCADE (mesma ressalva de excluirCliente).
 export async function excluirSessao(db: SQLiteDatabase, id: number): Promise<void> {
+  // As séries executadas apontam pro uuid da sessão (sem chave estrangeira): apaga junto.
+  await db.runAsync(`DELETE FROM series_executadas WHERE sessao_uuid = (SELECT uuid FROM sessoes WHERE id = ?)`, [id]);
   await db.runAsync(`DELETE FROM sessoes WHERE id = ?`, [id]);
 }
 
@@ -605,4 +607,67 @@ function lerJson<T>(texto: string | null, padrao: T): T {
   } catch {
     return padrao;
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Carga externa executada, série a série (etapa 06). Presa ao cliente e à sessão (pelo uuid).
+
+export type SerieExecutada = {
+  id: number;
+  cliente_id: number;
+  sessao_uuid: string;
+  data: string; // AAAA-MM-DD
+  exercicio: string;
+  numero: number;
+  repeticoes: number;
+  carga_kg: number;
+};
+
+const COLUNAS_SERIE = 'id, cliente_id, sessao_uuid, data, exercicio, numero, repeticoes, carga_kg';
+
+export async function listarSeriesDaSessao(db: SQLiteDatabase, sessaoUuid: string): Promise<SerieExecutada[]> {
+  return db.getAllAsync<SerieExecutada>(
+    `SELECT ${COLUNAS_SERIE} FROM series_executadas WHERE sessao_uuid = ? ORDER BY criado_em, id`,
+    [sessaoUuid],
+  );
+}
+
+// Última carga usada pelo cliente nesse exercício (de qualquer sessão): sugestão para a próxima série.
+export async function ultimaCargaDoExercicio(db: SQLiteDatabase, clienteId: number, exercicio: string): Promise<number | null> {
+  const linha = await db.getFirstAsync<{ carga_kg: number }>(
+    `SELECT carga_kg FROM series_executadas WHERE cliente_id = ? AND exercicio = ? COLLATE NOCASE ORDER BY criado_em DESC, id DESC LIMIT 1`,
+    [clienteId, exercicio],
+  );
+  return linha ? linha.carga_kg : null;
+}
+
+export async function registrarSerie(
+  db: SQLiteDatabase,
+  serie: { cliente_id: number; sessao_uuid: string; data: string; exercicio: string; repeticoes: number; carga_kg: number },
+): Promise<void> {
+  const agora = new Date().toISOString();
+  const anterior = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM series_executadas WHERE sessao_uuid = ? AND exercicio = ? COLLATE NOCASE`,
+    [serie.sessao_uuid, serie.exercicio],
+  );
+  await db.runAsync(
+    `INSERT INTO series_executadas (cliente_id, sessao_uuid, data, exercicio, numero, repeticoes, carga_kg, criado_em, uuid, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      serie.cliente_id,
+      serie.sessao_uuid,
+      serie.data,
+      serie.exercicio.trim(),
+      (anterior?.n ?? 0) + 1,
+      serie.repeticoes,
+      serie.carga_kg,
+      agora,
+      Crypto.randomUUID(),
+      agora,
+    ],
+  );
+}
+
+export async function excluirSerie(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync(`DELETE FROM series_executadas WHERE id = ?`, [id]);
 }

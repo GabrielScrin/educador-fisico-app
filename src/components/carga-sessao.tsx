@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { idadeEm, pesoMaisRecente } from '@/constants/avaliacao';
 import {
   caloriasKeytel,
+  cargaExternaExecutada,
   cargaExternaPrescrita,
   fcMaxima,
   percentualFcMax,
@@ -15,7 +16,7 @@ import {
   type CargaExterna,
 } from '@/constants/monitoramento';
 import { Radius, Spacing } from '@/constants/theme';
-import { listarAvaliacoes, listarTreinosPorPeriodo, type Cliente, type Leitura, type Sessao } from '@/db/queries';
+import { listarAvaliacoes, listarSeriesDaSessao, listarTreinosPorPeriodo, type Cliente, type Leitura, type Sessao } from '@/db/queries';
 import { useTheme } from '@/hooks/use-theme';
 
 function dataLocal(iso: string): string {
@@ -34,6 +35,7 @@ export function CargaSessao({ cliente, sessao, leituras }: { cliente: Cliente | 
   const theme = useTheme();
   const [pesoKg, setPesoKg] = useState<number | null>(null);
   const [externa, setExterna] = useState<CargaExterna | null>(null);
+  const [executada, setExecutada] = useState<CargaExterna | null>(null);
   const data = sessao ? dataLocal(sessao.iniciada_em) : null;
 
   useEffect(() => {
@@ -43,8 +45,12 @@ export function CargaSessao({ cliente, sessao, leituras }: { cliente: Cliente | 
       setPesoKg(pesoMaisRecente(avaliacoes, data));
       const exercicios = treinos.filter((t) => t.tipo === 'forca').flatMap((t) => t.dados.exercicios ?? []);
       setExterna(exercicios.some((e) => e.nome.trim()) ? cargaExternaPrescrita(exercicios) : null);
+      if (sessao) {
+        const series = await listarSeriesDaSessao(db, sessao.uuid);
+        setExecutada(series.length > 0 ? cargaExternaExecutada(series) : null);
+      }
     })();
-  }, [db, cliente, data]);
+  }, [db, cliente, data, sessao]);
 
   const fc = leituras.filter((l) => l.tipo === 'fc');
   const idade = cliente && data ? idadeEm(cliente.nascimento, data) : null;
@@ -65,7 +71,7 @@ export function CargaSessao({ cliente, sessao, leituras }: { cliente: Cliente | 
     return { media, pico, tempo, kcal };
   }
 
-  if (!interna && !externa && fc.length === 0) return null;
+  if (!interna && !externa && !executada && fc.length === 0) return null;
 
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -123,6 +129,19 @@ export function CargaSessao({ cliente, sessao, leituras }: { cliente: Cliente | 
           {fc.length === 0 ? 'Sem leituras de FC nesta sessão.' : 'Informe a data de nascimento do cliente para ver zonas e % da FC máxima.'}
         </ThemedText>
       )}
+
+      {executada ? (
+        <>
+          <ThemedText type="label" themeColor="textMuted" style={{ marginTop: Spacing.two }}>
+            CARGA EXTERNA EXECUTADA
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {executada.exercicios} exercícios · {executada.series} séries · {executada.repeticoes} repetições
+            {executada.volumeKg > 0 ? ` · volume ${Math.round(executada.volumeKg).toLocaleString('pt-BR')} kg` : ''}
+            {externa && externa.volumeKg > 0 ? ` (${Math.round((executada.volumeKg / externa.volumeKg) * 100)}% do prescrito)` : ''}
+          </ThemedText>
+        </>
+      ) : null}
 
       {externa ? (
         <>

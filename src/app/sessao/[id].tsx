@@ -22,12 +22,15 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import { AvatarInitials } from '@/components/avatar-initials';
 import { MaterialSymbol } from '@/components/material-symbol';
+import { RegistroSeries } from '@/components/registro-series';
 import { ScalePicker } from '@/components/scale-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { ESCALAS, faixaDoValor, type TipoEscala } from '@/constants/scales';
 import { TrendChart } from '@/components/trend-chart';
+import { hojeIso, idadeEm } from '@/constants/avaliacao';
+import { fcMaxima, percentualFcMax, ZONAS_FC, zonaDaFc } from '@/constants/monitoramento';
 import {
   atualizarLeitura,
   atualizarNotaSessao,
@@ -206,6 +209,14 @@ export default function SessaoAoVivo() {
     return mapa;
   }, [leituras]);
 
+  // Monitoramento ao vivo: com o monitor Bluetooth conectado vale o bpm em tempo real; senão, a
+  // última FC registrada na sessão. % e zona dependem da data de nascimento do cliente.
+  const fcAoVivo = monitorFc.estado === 'conectado' && monitorFc.bpm != null ? monitorFc.bpm : null;
+  const fcAtual = fcAoVivo ?? ultimoValor.fc ?? null;
+  const idadeCliente = cliente ? idadeEm(cliente.nascimento, hojeIso()) : null;
+  const fcMax = idadeCliente !== null ? fcMaxima(idadeCliente) : null;
+  const zonaAtual = fcAtual && fcMax ? zonaDaFc(fcAtual, fcMax) : null;
+
   const mediaBorg = useMemo(() => media(leituras, 'borg'), [leituras]);
   const picoDor = useMemo(() => pico(leituras, 'dor'), [leituras]);
   const curvaEsforco = useMemo(
@@ -268,8 +279,8 @@ export default function SessaoAoVivo() {
                 icone="favorite"
                 cor={theme.danger}
                 rotulo="FC atual"
-                valor={ultimoValor.fc ? `${Math.round(ultimoValor.fc)}` : '—'}
-                unidade="BPM"
+                valor={fcAtual ? `${Math.round(fcAtual)}` : '—'}
+                unidade={fcAoVivo ? 'BPM · ao vivo' : 'BPM'}
               />
               <MicroTelemetria
                 icone="speed"
@@ -286,6 +297,33 @@ export default function SessaoAoVivo() {
                 unidade="NPRS"
               />
             </View>
+            {fcAtual && fcMax ? (
+              <View style={[styles.zonaFaixa, { backgroundColor: theme.backgroundSelected }]}>
+                <View style={styles.zonaTopo}>
+                  <ThemedText type="smallBold" style={{ color: zonaAtual && zonaAtual.id >= 'Z4' ? theme.warning : theme.accent }}>
+                    {zonaAtual ? `${zonaAtual.id} · ${zonaAtual.nome}` : 'Abaixo da Z1'}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {Math.round(percentualFcMax(fcAtual, fcMax))}% da FC máx. ({fcMax} bpm)
+                  </ThemedText>
+                </View>
+                <View style={styles.zonaBarras}>
+                  {ZONAS_FC.map((z) => (
+                    <View
+                      key={z.id}
+                      style={[
+                        styles.zonaBarra,
+                        { backgroundColor: zonaAtual && z.id <= zonaAtual.id ? (z.id >= 'Z4' ? theme.warning : theme.accent) : theme.border },
+                      ]}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : fcAtual ? (
+              <ThemedText type="small" themeColor="textMuted">
+                Informe a data de nascimento do cliente para ver % da FC máxima e zona.
+              </ThemedText>
+            ) : null}
           </View>
 
     </>
@@ -367,6 +405,7 @@ export default function SessaoAoVivo() {
   );
   const blocoC = (
     <>
+          <RegistroSeries cliente={cliente} sessao={sessao} />
           <View style={styles.secao}>
             <View style={styles.linhaTitulo}>
               <MaterialSymbol name="touch_app" size={18} color={theme.accent} />
@@ -834,12 +873,18 @@ function TileEscala({
   );
 }
 
-const styles = StyleSheet.create({
-  scrollDesktop: { padding: Spacing.four, flexGrow: 1 },
-  linhaDesktopSessao: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.four, width: '100%', maxWidth: LARGURA_MAX_CONTEUDO, alignSelf: 'center' },
-  colunaDesktop: { flex: 1, gap: Spacing.three, minWidth: 0 },
-  colunaDireitaDesktop: { flex: 1.2 },
-  colunaMobile: { gap: Spacing.three },
+const styles = StyleSheet.create({
+
+  scrollDesktop: { padding: Spacing.four, flexGrow: 1 },
+
+  linhaDesktopSessao: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.four, width: '100%', maxWidth: LARGURA_MAX_CONTEUDO, alignSelf: 'center' },
+
+  colunaDesktop: { flex: 1, gap: Spacing.three, minWidth: 0 },
+
+  colunaDireitaDesktop: { flex: 1.2 },
+
+  colunaMobile: { gap: Spacing.three },
+
 
   container: { flex: 1 },
   safeArea: { flex: 1 },
@@ -882,6 +927,10 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     borderWidth: 1,
   },
+  zonaFaixa: { borderRadius: Radius.sm, padding: Spacing.two, gap: 6 },
+  zonaTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  zonaBarras: { flexDirection: 'row', gap: 3 },
+  zonaBarra: { flex: 1, height: 6, borderRadius: 3 },
   microGrid: { flexDirection: 'row', gap: Spacing.one, marginTop: Spacing.one },
   microCard: { flex: 1, borderRadius: Radius.sm, padding: Spacing.two, gap: 2 },
   microTopo: { flexDirection: 'row', alignItems: 'center', gap: 4 },

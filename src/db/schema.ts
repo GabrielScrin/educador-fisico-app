@@ -174,4 +174,31 @@ export const MIGRATIONS = [
     WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
     BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('prontidoes', OLD.uuid); END;
   `,
+  // ARCO Fase 3 — carga externa EXECUTADA, série a série (etapa 06). Presa ao cliente (como as
+  // demais tabelas sincronizadas por cliente) e ligada à sessão pelo uuid da sessão, sem chave
+  // estrangeira: assim a ordem de chegada no sync não importa.
+  `
+  CREATE TABLE IF NOT EXISTS series_executadas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    sessao_uuid TEXT NOT NULL,
+    data TEXT NOT NULL,
+    exercicio TEXT NOT NULL,
+    numero INTEGER NOT NULL,
+    repeticoes REAL NOT NULL,
+    carga_kg REAL NOT NULL,
+    criado_em TEXT NOT NULL,
+    uuid TEXT,
+    atualizado_em TEXT NOT NULL,
+    sincronizado_em TEXT
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_series_executadas_uuid ON series_executadas(uuid);
+  CREATE INDEX IF NOT EXISTS idx_series_executadas_sessao ON series_executadas(sessao_uuid);
+  CREATE INDEX IF NOT EXISTS idx_series_executadas_cliente ON series_executadas(cliente_id, data);
+
+  CREATE TRIGGER IF NOT EXISTS trg_series_executadas_excluido AFTER DELETE ON series_executadas
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('series_executadas', OLD.uuid); END;
+  `,
 ];
