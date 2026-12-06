@@ -590,7 +590,7 @@ function EntradaCard(props: {
     <Pressable onPress={props.onPress} style={[styles.card, styles.entradaCard, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.entradaTopo}>
         <MaterialSymbol name={props.icone} size={20} color={props.cor} />
-        <ThemedText type="smallBold" style={{ flex: 1 }}>{props.titulo}</ThemedText>
+        <ThemedText type="smallBold" style={{ flexGrow: 1, flexShrink: 0 }}>{props.titulo}</ThemedText>
         <ThemedText type="label" style={{ color: props.ok ? theme.accent : theme.textMuted }}>{props.status}</ThemedText>
       </View>
       <ThemedText type="small" themeColor="textSecondary">{props.descricao}</ThemedText>
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
   scrollDesktop: { paddingBottom: Spacing.six },
   entradas: { gap: Spacing.two },
   entradaCard: { flex: 1, gap: Spacing.two, minWidth: 240 },
-  entradaTopo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  entradaTopo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   entradaAcao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
 
   areaDesktop: { width: '100%', maxWidth: LARGURA_MAX_CONTEUDO, alignSelf: 'center', padding: Spacing.four, gap: Spacing.four },

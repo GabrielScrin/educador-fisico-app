@@ -136,7 +136,7 @@ export function CargaSessao({ cliente, sessao, leituras }: { cliente: Cliente | 
             CARGA EXTERNA EXECUTADA
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {executada.exercicios} exercícios · {executada.series} séries · {executada.repeticoes} repetições
+            {executada.exercicios} {executada.exercicios === 1 ? 'exercício' : 'exercícios'} · {executada.series} séries · {executada.repeticoes} repetições
             {executada.volumeKg > 0 ? ` · volume ${Math.round(executada.volumeKg).toLocaleString('pt-BR')} kg` : ''}
             {externa && externa.volumeKg > 0 ? ` (${Math.round((executada.volumeKg / externa.volumeKg) * 100)}% do prescrito)` : ''}
           </ThemedText>
@@ -149,7 +149,7 @@ export function CargaSessao({ cliente, sessao, leituras }: { cliente: Cliente | 
             CARGA EXTERNA (PRESCRITA PARA O DIA)
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {externa.exercicios} exercícios · {externa.series} séries · {externa.repeticoes} repetições
+            {externa.exercicios} {externa.exercicios === 1 ? 'exercício' : 'exercícios'} · {externa.series} séries · {externa.repeticoes} repetições
             {externa.volumeKg > 0 ? ` · volume ${Math.round(externa.volumeKg).toLocaleString('pt-BR')} kg` : ''}
           </ThemedText>
         </>

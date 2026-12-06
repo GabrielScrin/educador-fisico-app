@@ -189,9 +189,13 @@ a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho
    **falta testar no aparelho** (e o cliente precisa estar sincronizado antes de gerar o código).
 6. **Biblioteca de exercícios (Fase 2)**: mídia do openGym não pode ser usada (app pago). Avaliar
    free-exercise-db (confirmar a licença) ou vídeos gravados pelo profissional.
-7. **Testar no Android (fazer depois)**: exclusões entre dois aparelhos, convite do aluno ponta a ponta
-   (gerar código → "Sou aluno" → responder → chegar no app do profissional), anamnese e avaliação com PDF.
-8. ~~Fechar a Fase 3~~ — feito em 2026-12-06. **Testar no aparelho (por último):** registrar séries na sessão, ver zona ao vivo (digitando FC e com monitor BLE) e o resumo.
+7. **Testar no Android** — **testado em 2026-12-06** num Galaxy via USB (build de desenvolvimento
+   antigo, sem módulos de PDF): calendário, prescrição de força, sessão com séries executadas,
+   zona de FC ao vivo (150 bpm → Z4, 82% de 183), resumo com carga interna/externa (760 de 1.200 kg
+   = 63%), prontidão (CMJ), Progresso, anamnese e geração do código de convite — tudo funcionou.
+   **Ainda sem teste:** PDFs (precisa de build novo), monitor BLE, exclusões entre dois aparelhos,
+   conta do aluno no celular dele, bem-estar do aluno.
+8. ~~Fechar a Fase 3~~ — feito em 2026-12-06. Séries, zona ao vivo (digitando a FC) e resumo testados no aparelho; falta só o monitor BLE.
 
 ## Assinatura (planejado, ainda não implementado)
 

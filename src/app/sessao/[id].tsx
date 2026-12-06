@@ -547,6 +547,7 @@ export default function SessaoAoVivo() {
         transparent
         onRequestClose={() => {
           setFcAberta(false);
+          setFcValor('');
           setLeituraEditando(null);
         }}
       >
@@ -661,6 +662,7 @@ export default function SessaoAoVivo() {
               <Pressable
                 onPress={() => {
                   setFcAberta(false);
+                  setFcValor('');
                   setLeituraEditando(null);
                 }}
                 style={styles.modalBotaoCancelar}

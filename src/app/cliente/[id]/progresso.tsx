@@ -125,7 +125,7 @@ function GraficoReferencia({ titulo, unidade, cor, registros }: { titulo: string
   const min = valores.length ? Math.floor(Math.min(...valores) - 1) : 0;
   const max = valores.length ? Math.ceil(Math.max(...valores) + 1) : 1;
   return (
-    <Bloco titulo={titulo} subtitulo={valores.length ? `${valores.length} medidas` : undefined}>
+    <Bloco titulo={titulo} subtitulo={valores.length ? `${valores.length} ${valores.length === 1 ? "medida" : "medidas"}` : undefined}>
       {valores.length === 0 ? (
         <Vazio />
       ) : (
