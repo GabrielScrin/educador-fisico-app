@@ -201,6 +201,18 @@ a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho
    nada foi excluído. Como o término foi gravado hoje, elas ficam com duração de ~1.700–1.850 h e
    distorcem a "duração média". Decidir: excluir essas sessões de teste ou corrigir a duração.
    O app não tem "pausar sessão"; se o profissional precisar, é uma funcionalidade nova.
+11. **Build nativo novo (2026-12-06)** — disparado no EAS (perfil `development`, APK) para ter
+    `expo-print`, `expo-sharing` e BLE: https://expo.dev/accounts/gabrielscrin/projects/educador-fisico-app/builds/00995c16-7cb2-4a7c-b967-c47e0e66f539.
+    Próximo: instalar no celular por adb e testar o PDF e o monitor de FC (BLE).
+12. **PDF do ARCO no GitHub — decisão pendente.** O repositório é **público** e o arquivo
+    `App EF - ARCO - Relatório.pdf` (3 MB) está versionado desde o commit e3851ec. Opções: (A) deixar,
+    se não for sensível; (B) reescrever o histórico sem o PDF e dar `push --force` em `main` e nas
+    branches `claude/*` (muda os hashes, redeploy no Vercel; o GitHub ainda guarda cópias em cache e
+    nas referências dos PRs #1 e #2, só o suporte do GitHub limpa); (C) tornar o repositório
+    privado (feito pelo dono, nas configurações). Em qualquer caso, mover o PDF para fora do git e
+    pôr no `.gitignore`. **Nada foi reescrito ainda.** Backup completo antes de qualquer mudança:
+    `C:\Users\gabon\AppData\Local\Temp\educador-backup.bundle` (pode ser apagado pela limpeza do Windows;
+    refazer com `git bundle create <arquivo> --all`).
 10. **Dados de teste restantes no Joao_Teste**: um treino, uma sessão consolidada, um CMJ,
     nascimento/sexo e o código de convite Q6BEZ6A3 (não usado).
 
