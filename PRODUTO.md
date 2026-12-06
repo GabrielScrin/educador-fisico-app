@@ -138,8 +138,20 @@ objetivo e frequência; anamnese dos 9 pilares (perguntas em sequência na 1ª v
 "atualizar um, vários ou todos", cálculos (IMC, RCQ, % gordura Jackson-Pollock 7 dobras + Siri,
 massa magra, 1RM Brzycki/Epley), classificações com fonte (AHA 2017, ADA, NCEP, OMS), gráficos
 de evolução; relatórios em PDF das duas (nome e CREF do profissional vêm de Ajustes). O texto das
-perguntas da anamnese e as faixas de classificação **precisam da revisão do Rafael**. Falta da
-Fase 1: a conta do aluno respondendo a anamnese.
+perguntas da anamnese e as faixas de classificação **precisam da revisão do Rafael**. A conta do
+aluno (convite por código) responde a anamnese no celular — ver pendência 5.
+
+**Fase 2 — feita no lado do profissional (2026-12-06):** perfil do cliente → "Calendário e
+treinos": calendário mensal com marcas de força, aeróbio e prontidão; cada dia abre a prescrição
+(força: 11 variáveis por exercício, com agrupamento bi-set/circuito/cluster e link de vídeo;
+aeróbio: modalidade, blocos por zona Z1–Z5 com tempo ou km e FC alvo), copiar treino para +7 dias,
+e a **prontidão** do dia: índice de bem-estar (6 itens, ≥80% alta / 60–79% ajustar / <60%
+reduzir), salto vertical (CMJ) e VFC (lnRMSSD) comparados com a média e o DP do próprio cliente
+(−0,5 e −1 DP). Exercícios têm só sugestão de nomes (sem mídia de terceiros); o vídeo é um link que o
+profissional cola. Tabelas `treinos` e `prontidoes` (migração `20261207_fase2.sql`, já aplicada).
+Falta da Fase 2: aluno responder o bem-estar no próprio celular, gráfico de CMJ/bem-estar
+(vem com o progresso da Fase 3), PDF da prescrição, visão semanal do calendário, e a revisão do
+Rafael nas opções do questionário de bem-estar e no mínimo de 3 medidas para comparar.
 
 ### Pendências (registradas em 2026-12-06, o usuário revisa em 2026-12-07)
 
@@ -160,7 +172,9 @@ Fase 1: a conta do aluno respondendo a anamnese.
    **falta testar no aparelho** (e o cliente precisa estar sincronizado antes de gerar o código).
 6. **Biblioteca de exercícios (Fase 2)**: mídia do openGym não pode ser usada (app pago). Avaliar
    free-exercise-db (confirmar a licença) ou vídeos gravados pelo profissional.
-7. Depois: Fase 2 (calendário, prescrição, prontidão) e Fase 3 (monitoramento, progresso).
+7. **Testar no Android (fazer depois)**: exclusões entre dois aparelhos, convite do aluno ponta a ponta
+   (gerar código → "Sou aluno" → responder → chegar no app do profissional), anamnese e avaliação com PDF.
+8. Depois: Fase 3 (monitoramento, progresso).
 
 ## Assinatura (planejado, ainda não implementado)
 

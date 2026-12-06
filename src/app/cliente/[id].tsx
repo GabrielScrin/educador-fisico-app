@@ -500,6 +500,16 @@ function EntradasArco({ clienteId, anamnese, ultimaAvaliacao }: { clienteId: num
         onPress={() => router.push({ pathname: '/cliente/[id]/avaliacao', params: { id: String(clienteId) } })}
         cor={theme.secondary}
       />
+      <EntradaCard
+        icone="calendar_month"
+        titulo="Calendário e treinos"
+        descricao="Prescrição de força e aeróbio por dia, e prontidão antes do treino"
+        status="Planejamento e prescrição"
+        ok={false}
+        acao="Abrir calendário"
+        onPress={() => router.push({ pathname: '/cliente/[id]/calendario', params: { id: String(clienteId) } })}
+        cor={theme.warning}
+      />
     </View>
   );
 }

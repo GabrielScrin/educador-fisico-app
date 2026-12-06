@@ -114,6 +114,9 @@ function RootNavigator() {
         <Stack.Screen name="cliente/[id]/anamnese" options={{ contentStyle: AREA_WEB }} />
         <Stack.Screen name="cliente/[id]/avaliacao" options={{ contentStyle: AREA_WEB }} />
         <Stack.Screen name="cliente/[id]/avaliacao-form" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />
+        <Stack.Screen name="cliente/[id]/calendario" options={{ contentStyle: AREA_WEB }} />
+        <Stack.Screen name="cliente/[id]/treino-form" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />
+        <Stack.Screen name="cliente/[id]/prontidao" options={{ contentStyle: AREA_WEB }} />
         <Stack.Screen name="sessao/[id]" options={{ gestureEnabled: false, contentStyle: AREA_WEB }} />
         <Stack.Screen name="sessao/[id]/resumo" options={{ gestureEnabled: false, contentStyle: AREA_WEB }} />
         <Stack.Screen name="escalas" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />

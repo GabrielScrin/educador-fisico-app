@@ -130,4 +130,48 @@ export const MIGRATIONS = [
     WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
     BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('avaliacoes', OLD.uuid); END;
   `,
+  // ARCO Fase 2 — calendário e prescrição (etapas 03 e 04) e prontidão (etapa 05). O treino de um
+  // dia guarda a prescrição em JSON (força e aeróbio têm formas diferentes e vão mudar com a
+  // revisão clínica). Prontidão: uma linha por medida (bem-estar, CMJ ou VFC); mais de uma no
+  // mesmo dia é permitido (CMJ costuma ter várias tentativas).
+  `
+  CREATE TABLE IF NOT EXISTS treinos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    data TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN ('forca', 'aerobio')),
+    titulo TEXT,
+    dados TEXT NOT NULL,
+    observacoes TEXT,
+    criado_em TEXT NOT NULL,
+    uuid TEXT,
+    atualizado_em TEXT NOT NULL,
+    sincronizado_em TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS prontidoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    data TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN ('bem_estar', 'cmj', 'vfc')),
+    valor REAL NOT NULL,
+    dados TEXT NOT NULL,
+    criado_em TEXT NOT NULL,
+    uuid TEXT,
+    atualizado_em TEXT NOT NULL,
+    sincronizado_em TEXT
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_treinos_uuid ON treinos(uuid);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_prontidoes_uuid ON prontidoes(uuid);
+  CREATE INDEX IF NOT EXISTS idx_treinos_cliente_data ON treinos(cliente_id, data);
+  CREATE INDEX IF NOT EXISTS idx_prontidoes_cliente_data ON prontidoes(cliente_id, data);
+
+  CREATE TRIGGER IF NOT EXISTS trg_treinos_excluido AFTER DELETE ON treinos
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('treinos', OLD.uuid); END;
+  CREATE TRIGGER IF NOT EXISTS trg_prontidoes_excluido AFTER DELETE ON prontidoes
+    WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
+    BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('prontidoes', OLD.uuid); END;
+  `,
 ];

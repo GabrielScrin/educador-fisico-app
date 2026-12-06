@@ -34,21 +34,26 @@ export async function sincronizarTudo(db: SQLiteDatabase): Promise<ResultadoSinc
   const leituras = await enviarLeituras(db);
   const anamneses = await enviarPorCliente(db, 'anamneses');
   const avaliacoes = await enviarPorCliente(db, 'avaliacoes');
-  enviados = clientes.enviados + sessoes.enviados + leituras.enviados + anamneses.enviados + avaliacoes.enviados;
-  conflitos = clientes.conflitos + sessoes.conflitos + leituras.conflitos + anamneses.conflitos + avaliacoes.conflitos;
+  const treinos = await enviarPorCliente(db, 'treinos');
+  const prontidoes = await enviarPorCliente(db, 'prontidoes');
+  const porCliente = [anamneses, avaliacoes, treinos, prontidoes];
+  enviados = clientes.enviados + sessoes.enviados + leituras.enviados + porCliente.reduce((a, r) => a + r.enviados, 0);
+  conflitos = clientes.conflitos + sessoes.conflitos + leituras.conflitos + porCliente.reduce((a, r) => a + r.conflitos, 0);
 
   recebidos += await receberClientes(db);
   recebidos += await receberSessoes(db);
   recebidos += await receberLeituras(db);
   recebidos += await receberPorCliente(db, 'anamneses');
   recebidos += await receberPorCliente(db, 'avaliacoes');
+  recebidos += await receberPorCliente(db, 'treinos');
+  recebidos += await receberPorCliente(db, 'prontidoes');
 
   await removerExcluidosRemotamente(db);
 
   return { enviados, recebidos, conflitos };
 }
 
-const TABELAS_SYNC = ['clientes', 'sessoes', 'leituras', 'anamneses', 'avaliacoes'] as const;
+const TABELAS_SYNC = ['clientes', 'sessoes', 'leituras', 'anamneses', 'avaliacoes', 'treinos', 'prontidoes'] as const;
 
 // Apaga na nuvem o que foi apagado aqui (anotado pelos gatilhos da migração 5). A nuvem apaga
 // em cascata, mas cada uuid é enviado mesmo assim — apagar o que já não existe é inofensivo.
@@ -337,7 +342,7 @@ async function receberLeituras(db: SQLiteDatabase): Promise<number> {
 // edição local pendente — necessário porque o aluno vai responder a anamnese no próprio celular,
 // e o aparelho do profissional precisa receber essas respostas.
 
-type TabelaPorCliente = 'anamneses' | 'avaliacoes';
+type TabelaPorCliente = 'anamneses' | 'avaliacoes' | 'treinos' | 'prontidoes';
 
 // Compara como data, não como texto: o Postgres devolve "…+00:00" (e corta milissegundos
 // zerados) e o app grava "…Z" — a comparação de strings entre os dois formatos pode errar.
@@ -354,6 +359,9 @@ function pendenteLocal(linha: { atualizado_em: string; sincronizado_em: string |
 const COLUNAS: Record<TabelaPorCliente, { texto: string[]; json: string[] }> = {
   anamneses: { texto: [], json: ['respostas'] },
   avaliacoes: { texto: ['data', 'metas', 'proxima_em'], json: ['dados'] },
+  treinos: { texto: ['data', 'tipo', 'titulo', 'observacoes'], json: ['dados'] },
+  // `valor` é número: passa direto, como o resto das colunas "texto" (sem conversão).
+  prontidoes: { texto: ['data', 'tipo', 'valor'], json: ['dados'] },
 };
 
 async function enviarPorCliente(

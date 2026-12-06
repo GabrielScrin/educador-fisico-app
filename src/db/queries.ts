@@ -1,6 +1,9 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import type { ModalidadeProntidao } from '@/constants/prontidao';
+import type { DadosTreino, TipoTreino } from '@/constants/treino';
+
 export type Sexo = 'F' | 'M';
 
 export type Cliente = {
@@ -473,6 +476,126 @@ export async function salvarAvaliacao(
 
 export async function excluirAvaliacao(db: SQLiteDatabase, id: number): Promise<void> {
   await db.runAsync(`DELETE FROM avaliacoes WHERE id = ?`, [id]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calendário e prescrição (etapas 03 e 04) e prontidão (etapa 05). Tipos da prescrição em
+// src/constants/treino.ts; regras da prontidão em src/constants/prontidao.ts.
+
+export type Treino = {
+  id: number;
+  cliente_id: number;
+  data: string; // AAAA-MM-DD
+  tipo: TipoTreino;
+  titulo: string | null;
+  dados: DadosTreino;
+  observacoes: string | null;
+  atualizado_em: string;
+};
+
+type LinhaTreino = Omit<Treino, 'dados'> & { dados: string };
+
+const COLUNAS_TREINO = `id, cliente_id, data, tipo, titulo, dados, observacoes, atualizado_em`;
+
+function paraTreino(linha: LinhaTreino): Treino {
+  return { ...linha, dados: lerJson<DadosTreino>(linha.dados, {}) };
+}
+
+// Treinos do intervalo [de, ate] (AAAA-MM-DD, inclusive), em ordem de data.
+export async function listarTreinosPorPeriodo(db: SQLiteDatabase, clienteId: number, de: string, ate: string): Promise<Treino[]> {
+  const linhas = await db.getAllAsync<LinhaTreino>(
+    `SELECT ${COLUNAS_TREINO} FROM treinos WHERE cliente_id = ? AND data >= ? AND data <= ? ORDER BY data, id`,
+    [clienteId, de, ate],
+  );
+  return linhas.map(paraTreino);
+}
+
+export async function buscarTreino(db: SQLiteDatabase, id: number): Promise<Treino | null> {
+  const linha = await db.getFirstAsync<LinhaTreino>(`SELECT ${COLUNAS_TREINO} FROM treinos WHERE id = ?`, [id]);
+  return linha ? paraTreino(linha) : null;
+}
+
+export async function salvarTreino(
+  db: SQLiteDatabase,
+  treino: { id?: number; cliente_id: number; data: string; tipo: TipoTreino; titulo: string | null; dados: DadosTreino; observacoes: string | null },
+): Promise<number> {
+  const agora = new Date().toISOString();
+  const json = JSON.stringify(treino.dados);
+  if (treino.id) {
+    await db.runAsync(
+      `UPDATE treinos SET data = ?, titulo = ?, dados = ?, observacoes = ?, atualizado_em = ? WHERE id = ?`,
+      [treino.data, treino.titulo?.trim() || null, json, treino.observacoes?.trim() || null, agora, treino.id],
+    );
+    return treino.id;
+  }
+  const resultado = await db.runAsync(
+    `INSERT INTO treinos (cliente_id, data, tipo, titulo, dados, observacoes, criado_em, uuid, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [treino.cliente_id, treino.data, treino.tipo, treino.titulo?.trim() || null, json, treino.observacoes?.trim() || null, agora, Crypto.randomUUID(), agora],
+  );
+  return resultado.lastInsertRowId;
+}
+
+export async function excluirTreino(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync(`DELETE FROM treinos WHERE id = ?`, [id]);
+}
+
+// Copia o treino para outra data (ex.: repetir a semana). Devolve o id do novo treino.
+export async function duplicarTreino(db: SQLiteDatabase, id: number, novaData: string): Promise<number | null> {
+  const t = await buscarTreino(db, id);
+  if (!t) return null;
+  return salvarTreino(db, { cliente_id: t.cliente_id, data: novaData, tipo: t.tipo, titulo: t.titulo, dados: t.dados, observacoes: t.observacoes });
+}
+
+export type Prontidao = {
+  id: number;
+  cliente_id: number;
+  data: string;
+  tipo: ModalidadeProntidao;
+  valor: number; // bem-estar: índice 0-100; CMJ: cm; VFC: lnRMSSD
+  dados: Record<string, number | string>; // bem-estar: pontos de cada item
+  criado_em: string;
+};
+
+type LinhaProntidao = Omit<Prontidao, 'dados'> & { dados: string };
+
+function paraProntidao(linha: LinhaProntidao): Prontidao {
+  return { ...linha, dados: lerJson<Prontidao['dados']>(linha.dados, {}) };
+}
+
+// Mais recente primeiro; `tipo` opcional filtra a modalidade.
+export async function listarProntidoes(db: SQLiteDatabase, clienteId: number, tipo?: ModalidadeProntidao): Promise<Prontidao[]> {
+  const linhas = await db.getAllAsync<LinhaProntidao>(
+    `SELECT id, cliente_id, data, tipo, valor, dados, criado_em FROM prontidoes
+     WHERE cliente_id = ? ${tipo ? 'AND tipo = ?' : ''} ORDER BY data DESC, id DESC`,
+    tipo ? [clienteId, tipo] : [clienteId],
+  );
+  return linhas.map(paraProntidao);
+}
+
+export async function listarProntidoesPorPeriodo(db: SQLiteDatabase, clienteId: number, de: string, ate: string): Promise<Prontidao[]> {
+  const linhas = await db.getAllAsync<LinhaProntidao>(
+    `SELECT id, cliente_id, data, tipo, valor, dados, criado_em FROM prontidoes
+     WHERE cliente_id = ? AND data >= ? AND data <= ? ORDER BY data, id`,
+    [clienteId, de, ate],
+  );
+  return linhas.map(paraProntidao);
+}
+
+export async function registrarProntidao(
+  db: SQLiteDatabase,
+  p: { cliente_id: number; data: string; tipo: ModalidadeProntidao; valor: number; dados?: Prontidao['dados'] },
+): Promise<number> {
+  const agora = new Date().toISOString();
+  const resultado = await db.runAsync(
+    `INSERT INTO prontidoes (cliente_id, data, tipo, valor, dados, criado_em, uuid, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [p.cliente_id, p.data, p.tipo, p.valor, JSON.stringify(p.dados ?? {}), agora, Crypto.randomUUID(), agora],
+  );
+  return resultado.lastInsertRowId;
+}
+
+export async function excluirProntidao(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync(`DELETE FROM prontidoes WHERE id = ?`, [id]);
 }
 
 function lerJson<T>(texto: string | null, padrao: T): T {
