@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -16,6 +16,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -93,6 +94,18 @@ export default function SessaoAoVivo() {
 
   const tempoTotal = useElapsedSeconds(sessao?.iniciada_em ?? null);
   const { segundos: intervalo, zerar: zerarIntervalo } = useCountUpTimer();
+  // Confirmação visível do "zerar": sem ela o toque passa despercebido e a pessoa aperta de novo.
+  const [recemZerado, setRecemZerado] = useState(false);
+  const avisoZerado = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(avisoZerado.current), []);
+
+  function zerarComAviso() {
+    zerarIntervalo();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setRecemZerado(true);
+    clearTimeout(avisoZerado.current);
+    avisoZerado.current = setTimeout(() => setRecemZerado(false), 1500);
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -268,8 +281,14 @@ export default function SessaoAoVivo() {
                       {formatarDuracao(intervalo)}
                     </ThemedText>
                   </View>
-                  <Pressable onPress={zerarIntervalo} hitSlop={8}>
-                    <MaterialSymbol name="restart_alt" size={18} color={theme.secondary} />
+                  <Pressable
+                    onPress={zerarComAviso}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Zerar intervalo"
+                    style={({ pressed }) => pressed && styles.pressionado}
+                  >
+                    <MaterialSymbol name={recemZerado ? 'check_circle' : 'restart_alt'} size={18} color={theme.secondary} />
                   </Pressable>
                 </View>
               </View>
@@ -510,15 +529,33 @@ export default function SessaoAoVivo() {
         {/* Barra inferior */}
         <View style={[styles.barraInferior, { borderTopColor: theme.border }]}>
           <Pressable
-            onPress={zerarIntervalo}
-            style={[styles.botaoBarra, styles.botaoBarraLargo, { backgroundColor: theme.backgroundElement }]}
+            onPress={zerarComAviso}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.botaoBarra,
+              styles.botaoBarraLargo,
+              {
+                backgroundColor: recemZerado
+                  ? theme.secondary
+                  : pressed
+                    ? theme.backgroundSelected
+                    : theme.backgroundElement,
+              },
+              pressed && styles.pressionado,
+            ]}
           >
-            <MaterialSymbol name="timer" size={20} color={theme.secondary} />
+            <MaterialSymbol
+              name={recemZerado ? 'check_circle' : 'timer'}
+              size={20}
+              color={recemZerado ? theme.onSecondary : theme.secondary}
+            />
             <View>
-              <ThemedText type="label" themeColor="textMuted">
+              <ThemedText type="label" themeColor={recemZerado ? 'onSecondary' : 'textMuted'}>
                 Descanso
               </ThemedText>
-              <ThemedText type="smallBold">Zerar intervalo</ThemedText>
+              <ThemedText type="smallBold" themeColor={recemZerado ? 'onSecondary' : 'text'} accessibilityLiveRegion="polite">
+                {recemZerado ? 'Intervalo zerado' : 'Zerar intervalo'}
+              </ThemedText>
             </View>
           </Pressable>
           <Pressable
@@ -976,6 +1013,7 @@ const styles = StyleSheet.create({
   },
   botaoBarraLargo: { flex: 1, flexDirection: 'row', gap: Spacing.two, paddingHorizontal: Spacing.three },
   botaoBarraIcone: { width: 58 },
+  pressionado: { transform: [{ scale: 0.95 }], opacity: 0.8 },
   modalFundo: { flex: 1, backgroundColor: 'rgba(11,15,18,0.75)', justifyContent: 'center', padding: Spacing.four },
   modalCaixa: { borderRadius: Radius.lg, padding: Spacing.four, gap: Spacing.three },
   fcInput: {
