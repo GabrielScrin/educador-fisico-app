@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
+import { LinksLegais } from '@/components/aceite-termos';
 import { useDialogo } from '@/components/dialogo';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { ThemedText } from '@/components/themed-text';
@@ -226,6 +227,7 @@ export default function BemVindo() {
                 As escalas seguem material de referência do educador Rafael de Souza Iyama (CREF 010255).
                 Este app registra percepção de esforço e dor; não substitui avaliação profissional.
               </ThemedText>
+              <LinksLegais />
             </View>
           </View>
         </ScrollView>

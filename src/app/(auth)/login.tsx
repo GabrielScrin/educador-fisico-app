@@ -87,6 +87,14 @@ export default function Login() {
             </ThemedText>
           </Pressable>
 
+          <Link href="/(auth)/esqueci-senha" asChild>
+            <Pressable style={styles.linkCadastro}>
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>
+                Esqueci minha senha
+              </ThemedText>
+            </Pressable>
+          </Link>
+
           <Link href="/(auth)/cadastro" asChild>
             <Pressable style={styles.linkCadastro}>
               <ThemedText type="small" themeColor="textMuted">

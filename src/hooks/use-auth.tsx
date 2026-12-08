@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { dadosDoAceite } from '@/components/aceite-termos';
 import { supabase } from '@/lib/supabase';
 
 // Conta de aluno = conta vinculada a um cliente por convite (supabase/migrations/20261206_aluno.sql).
@@ -77,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const credenciais = { email: email.trim(), password: senha };
         const { data, error } = criarConta
-          ? await supabase.auth.signUp(credenciais)
+          ? await supabase.auth.signUp({ ...credenciais, options: { data: dadosDoAceite() } })
           : await supabase.auth.signInWithPassword(credenciais);
         if (error) return traduzirErro(error.message);
         // Projeto com confirmação de e-mail: a conta existe, mas ainda não há sessão.

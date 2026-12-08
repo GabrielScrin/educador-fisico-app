@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
+import { LinksLegais } from '@/components/aceite-termos';
+import { ExcluirConta } from '@/components/excluir-conta';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -18,7 +20,7 @@ export default function InicioAluno() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.conteudo}>
+        <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
           <View style={{ gap: Spacing.one }}>
             <ThemedText type="label" themeColor="textMuted">
               Olá
@@ -46,7 +48,9 @@ export default function InicioAluno() {
               Sair da conta
             </ThemedText>
           </Pressable>
-        </View>
+          <LinksLegais />
+          <ExcluirConta />
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );

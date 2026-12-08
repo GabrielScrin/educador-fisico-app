@@ -16,6 +16,7 @@ import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { DialogoProvider } from '@/components/dialogo';
 import { MenuLateral } from '@/components/menu-lateral';
+import { VERSAO_TERMOS } from '@/constants/legal';
 import { Colors } from '@/constants/theme';
 import { applyMigrations } from '@/db/migrate';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
@@ -82,6 +83,8 @@ function RootNavigator() {
   const { session, carregando, aluno } = useAuth();
   const desktop = useLayoutDesktop();
   const pronto = fontsLoaded && !carregando;
+  // Sem o aceite da versão atual dos termos, a conta só enxerga a tela de aceite.
+  const aceitou = session?.user.user_metadata?.termos_versao === VERSAO_TERMOS;
 
   useEffect(() => {
     if (pronto) SplashScreen.hideAsync();
@@ -103,12 +106,12 @@ function RootNavigator() {
 
   const navegacao = (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!session && !!aluno}>
+      <Stack.Protected guard={aceitou && !!aluno}>
         <Stack.Screen name="aluno/index" />
         <Stack.Screen name="aluno/anamnese" />
         <Stack.Screen name="aluno/bem-estar" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session && !aluno}>
+      <Stack.Protected guard={aceitou && !aluno}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="cliente/novo" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />
         <Stack.Screen name="cliente/[id]" options={{ contentStyle: AREA_WEB }} />
@@ -124,11 +127,18 @@ function RootNavigator() {
         <Stack.Screen name="sessao/[id]/resumo" options={{ gestureEnabled: false, contentStyle: AREA_WEB }} />
         <Stack.Screen name="escalas" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />
       </Stack.Protected>
+      <Stack.Protected guard={!!session && !aceitou}>
+        <Stack.Screen name="aceite" />
+      </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
       {/* Autorização de aplicativo conectado: abre com ou sem sessão. */}
       <Stack.Screen name="oauth/consent" options={{ contentStyle: AREA_WEB }} />
+      {/* Também públicas: documentos legais e destino do e-mail de redefinição de senha. */}
+      <Stack.Screen name="privacidade" />
+      <Stack.Screen name="termos" />
+      <Stack.Screen name="redefinir-senha" />
     </Stack>
   );
 
@@ -136,7 +146,7 @@ function RootNavigator() {
   // (inclusive as de detalhe). Visitante e celular veem só a navegação normal.
   return (
     <View style={styles.fundoWeb}>
-      {desktop && session && !aluno ? (
+      {desktop && aceitou && !aluno ? (
         <View style={styles.shell}>
           <MenuLateral />
           <View style={styles.areaShell}>{navegacao}</View>

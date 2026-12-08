@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
+import { AceiteTermos } from '@/components/aceite-termos';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -21,8 +22,9 @@ export default function EntradaAluno() {
   const [codigo, setCodigo] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [aceito, setAceito] = useState(false);
 
-  const pronto = email.trim() && senha.length >= 6 && codigo.trim().length >= 6 && !enviando;
+  const pronto = email.trim() && senha.length >= 6 && codigo.trim().length >= 6 && (!criarConta || aceito) && !enviando;
 
   async function enviar() {
     if (!pronto) return;
@@ -112,6 +114,17 @@ export default function EntradaAluno() {
               style={input}
             />
           </View>
+
+          {/* Quem já tem conta aceitou no cadastro (ou aceita na tela seguinte). */}
+          {criarConta ? (
+            <AceiteTermos marcado={aceito} onMudar={setAceito} aluno />
+          ) : (
+            <Pressable onPress={() => router.push('/(auth)/esqueci-senha')} style={styles.voltar}>
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>
+                Esqueci minha senha
+              </ThemedText>
+            </Pressable>
+          )}
 
           <Pressable
             onPress={enviar}

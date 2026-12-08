@@ -239,6 +239,22 @@ a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho
 10. **Dados de teste restantes no Joao_Teste**: um treino, uma sessão consolidada, um CMJ,
     nascimento/sexo e o código de convite Q6BEZ6A3 (não usado).
 
+## Preparação para vender (2026-12-08)
+
+Feito no código (ainda sem commit/deploy): política de privacidade e termos (`src/constants/legal.ts`,
+rascunho sem revisão de advogado), aceite no cadastro e para contas antigas, exclusão de conta
+(migração `20261211_excluir_conta.sql`) e "esqueci minha senha".
+
+Antes de publicar: (1) preencher RESPONSAVEL e CONTATO em `legal.ts`; (2) aplicar a migração
+20261211 **antes** do deploy; (3) no Supabase, liberar `/redefinir-senha` nas Redirect URLs e
+conferir o envio de e-mail (SMTP próprio); (4) testar exclusão e redefinição com conta temporária.
+
+Decisões do usuário: Rafael autorizou o uso (grupo do WhatsApp) e está revisando o conteúdo
+clínico; escala Borg tratada como de uso livre; sem lojas por ora (custo); cobrança por link
+(Stripe ou Hotmart, a decidir); nome novo ligado à "ARCO" (substitui a decisão de manter o nome);
+planos pagos de infraestrutura e repositório privado ficam para depois.
+
+
 ## Assinatura (planejado, ainda não implementado)
 
 Decisão tomada em 2026-09-26: o app vai ganhar um serviço de assinatura (o educador físico paga

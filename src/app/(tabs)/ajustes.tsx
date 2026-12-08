@@ -4,6 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
+import { LinksLegais } from '@/components/aceite-termos';
+import { ExcluirConta } from '@/components/excluir-conta';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { EditorPerfilProfissional } from '@/components/perfil-profissional';
 import { ThemedText } from '@/components/themed-text';
@@ -106,6 +108,11 @@ export default function Ajustes() {
                 </ThemedText>
               </View>
             )}
+          </Secao>
+
+          <Secao titulo="Termos e exclusão">
+            <LinksLegais />
+            <ExcluirConta />
           </Secao>
 
           <Secao titulo="Referência clínica">

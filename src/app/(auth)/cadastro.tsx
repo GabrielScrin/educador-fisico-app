@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router } from 'expo-router';
 
+import { AceiteTermos, dadosDoAceite } from '@/components/aceite-termos';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -16,12 +17,18 @@ export default function Cadastro() {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [confirmacaoPendente, setConfirmacaoPendente] = useState(false);
+  const [aceito, setAceito] = useState(false);
+  const pronto = !!email.trim() && senha.length >= 6 && aceito && !enviando;
 
   async function cadastrar() {
-    if (!email.trim() || senha.length < 6 || enviando) return;
+    if (!pronto) return;
     setEnviando(true);
     setErro(null);
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: senha });
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password: senha,
+      options: { data: dadosDoAceite() },
+    });
     setEnviando(false);
     if (error) {
       setErro(traduzirErro(error.message));
@@ -105,13 +112,12 @@ export default function Cadastro() {
             />
           </View>
 
+          <AceiteTermos marcado={aceito} onMudar={setAceito} />
+
           <Pressable
             onPress={cadastrar}
-            disabled={!email.trim() || senha.length < 6 || enviando}
-            style={[
-              styles.botao,
-              { backgroundColor: theme.accent, opacity: !email.trim() || senha.length < 6 || enviando ? 0.5 : 1 },
-            ]}
+            disabled={!pronto}
+            style={[styles.botao, { backgroundColor: theme.accent, opacity: pronto ? 1 : 0.5 }]}
           >
             <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
               {enviando ? 'Criando conta...' : 'Criar conta'}

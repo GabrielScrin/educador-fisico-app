@@ -36,3 +36,12 @@ async function backfillUuids(db: SQLiteDatabase) {
     }
   }
 }
+
+// Usado na exclusão da conta. "exclusoes" fica por último porque os gatilhos gravam nela a cada
+// linha apagada — e nada disso pode ser enviado à nuvem depois, por outra conta.
+export async function apagarDadosLocais(db: SQLiteDatabase) {
+  await db.withTransactionAsync(async () => {
+    for (const tabela of [...TABELAS_COM_UUID].reverse()) await db.runAsync(`DELETE FROM ${tabela}`);
+    await db.runAsync('DELETE FROM exclusoes');
+  });
+}
