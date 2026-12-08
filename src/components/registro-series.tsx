@@ -17,6 +17,7 @@ import {
   type Cliente,
   type Sessao,
   type SerieExecutada,
+  type TipoSerie,
 } from '@/db/queries';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -27,6 +28,17 @@ function dataLocal(iso: string): string {
 
 function formatar(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+}
+
+const TIPOS: { id: TipoSerie | null; rotulo: string }[] = [
+  { id: null, rotulo: 'Normal' },
+  { id: 'aquecimento', rotulo: 'Aquecimento' },
+  { id: 'drop', rotulo: 'Drop' },
+  { id: 'falha', rotulo: 'Até a falha' },
+];
+
+function sufixoTipo(tipo: TipoSerie | null): string {
+  return tipo ? ` · ${TIPOS.find((t) => t.id === tipo)?.rotulo}` : '';
 }
 
 type Prescrito = { nome: string; resumo: string; repeticoes: number | null; carga: number | null };
@@ -43,6 +55,7 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
   const [nome, setNome] = useState('');
   const [reps, setReps] = useState('');
   const [carga, setCarga] = useState('');
+  const [tipo, setTipo] = useState<TipoSerie | null>(null);
   const data = sessao ? dataLocal(sessao.iniciada_em) : null;
 
   const recarregar = useCallback(async () => {
@@ -89,6 +102,7 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
     const historica = p ? await ultimaCargaDoExercicio(db, cliente.id, p.nome) : null;
     const cargaSugerida = ultimaDaSessao?.carga_kg ?? p?.carga ?? historica;
     const repsSugeridas = ultimaDaSessao?.repeticoes ?? p?.repeticoes ?? null;
+    setTipo(null);
     setNome(p?.nome ?? '');
     setReps(repsSugeridas !== null ? formatar(repsSugeridas) : '');
     setCarga(cargaSugerida !== null && cargaSugerida !== undefined ? formatar(cargaSugerida) : '');
@@ -104,7 +118,7 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
       alertar('Dados incompletos', 'Informe o exercício, as repetições feitas e a carga em kg (0 se foi peso do corpo).');
       return;
     }
-    await registrarSerie(db, { cliente_id: cliente.id, sessao_uuid: sessao.uuid, data, exercicio, repeticoes: r, carga_kg: c });
+    await registrarSerie(db, { cliente_id: cliente.id, sessao_uuid: sessao.uuid, data, exercicio, repeticoes: r, carga_kg: c, tipo });
     setAberto(null);
     recarregar();
   }
@@ -168,7 +182,7 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
                 {feitas.map((s) => (
                   <Pressable key={s.id} onPress={() => removerSerie(s)} style={[styles.chip, { borderColor: theme.border }]}>
                     <ThemedText type="small">
-                      {s.numero}ª · {formatar(s.repeticoes)} × {formatar(s.carga_kg)} kg
+                      {s.numero}ª · {formatar(s.repeticoes)} × {formatar(s.carga_kg)} kg{sufixoTipo(s.tipo)}
                     </ThemedText>
                   </Pressable>
                 ))}
@@ -225,6 +239,19 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
                   style={[styles.input, styles.inputNumero, { backgroundColor: theme.backgroundSelected, color: theme.text }]}
                 />
               </View>
+            </View>
+            <View style={styles.chips}>
+              {TIPOS.map((t) => (
+                <Pressable
+                  key={t.rotulo}
+                  onPress={() => setTipo(t.id)}
+                  style={[styles.chip, { borderColor: tipo === t.id ? theme.accent : theme.border }]}
+                >
+                  <ThemedText type="small" style={{ color: tipo === t.id ? theme.accent : theme.textSecondary }}>
+                    {t.rotulo}
+                  </ThemedText>
+                </Pressable>
+              ))}
             </View>
             <View style={styles.modalBotoes}>
               <Pressable onPress={() => setAberto(null)} style={styles.modalBotaoCancelar}>

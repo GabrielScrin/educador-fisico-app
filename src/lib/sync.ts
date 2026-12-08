@@ -364,7 +364,7 @@ const COLUNAS: Record<TabelaPorCliente, { texto: string[]; json: string[] }> = {
   treinos: { texto: ['data', 'tipo', 'titulo', 'observacoes'], json: ['dados'] },
   // `valor` é número: passa direto, como o resto das colunas "texto" (sem conversão).
   prontidoes: { texto: ['data', 'tipo', 'valor'], json: ['dados'] },
-  series_executadas: { texto: ['sessao_uuid', 'data', 'exercicio', 'numero', 'repeticoes', 'carga_kg'], json: [] },
+  series_executadas: { texto: ['sessao_uuid', 'data', 'exercicio', 'numero', 'repeticoes', 'carga_kg', 'tipo'], json: [] },
 };
 
 async function enviarPorCliente(

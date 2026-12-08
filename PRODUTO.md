@@ -255,6 +255,14 @@ clínico; escala Borg tratada como de uso livre; sem lojas por ora (custo); cobr
 planos pagos de infraestrutura e repositório privado ficam para depois.
 
 
+### Ideias vindas do GymMane (2026-12-08, código próprio, nada copiado — o dele é GPL-3.0)
+
+Tipo da série (aquecimento, drop, até a falha; aquecimento fica fora do volume e dos recordes),
+recordes por exercício com curva de 1RM estimado (tela Progresso) e importação do CSV do Hevy e do
+Strong (formatos montados sem arquivo real: testar com um). **Só dar push depois de rodar**
+`scripts/configurar-supabase.mjs` (a coluna `tipo` precisa existir na nuvem, senão o sync falha).
+Ilustrações de exercícios (CC BY-SA 4.0): não usadas; conferir a licença nas fontes antes.
+
 ## Assinatura (planejado, ainda não implementado)
 
 Decisão tomada em 2026-09-26: o app vai ganhar um serviço de assinatura (o educador físico paga

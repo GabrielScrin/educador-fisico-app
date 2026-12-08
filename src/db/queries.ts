@@ -612,6 +612,8 @@ function lerJson<T>(texto: string | null, padrao: T): T {
 // ---------------------------------------------------------------------------------------------
 // Carga externa executada, série a série (etapa 06). Presa ao cliente e à sessão (pelo uuid).
 
+export type TipoSerie = 'aquecimento' | 'drop' | 'falha';
+
 export type SerieExecutada = {
   id: number;
   cliente_id: number;
@@ -621,9 +623,10 @@ export type SerieExecutada = {
   numero: number;
   repeticoes: number;
   carga_kg: number;
+  tipo: TipoSerie | null; // null = série normal
 };
 
-const COLUNAS_SERIE = 'id, cliente_id, sessao_uuid, data, exercicio, numero, repeticoes, carga_kg';
+const COLUNAS_SERIE = 'id, cliente_id, sessao_uuid, data, exercicio, numero, repeticoes, carga_kg, tipo';
 
 export async function listarSeriesDaSessao(db: SQLiteDatabase, sessaoUuid: string): Promise<SerieExecutada[]> {
   return db.getAllAsync<SerieExecutada>(
@@ -635,7 +638,8 @@ export async function listarSeriesDaSessao(db: SQLiteDatabase, sessaoUuid: strin
 // Última carga usada pelo cliente nesse exercício (de qualquer sessão): sugestão para a próxima série.
 export async function ultimaCargaDoExercicio(db: SQLiteDatabase, clienteId: number, exercicio: string): Promise<number | null> {
   const linha = await db.getFirstAsync<{ carga_kg: number }>(
-    `SELECT carga_kg FROM series_executadas WHERE cliente_id = ? AND exercicio = ? COLLATE NOCASE ORDER BY criado_em DESC, id DESC LIMIT 1`,
+    `SELECT carga_kg FROM series_executadas WHERE cliente_id = ? AND exercicio = ? COLLATE NOCASE AND tipo IS NOT 'aquecimento'
+     ORDER BY data DESC, criado_em DESC, id DESC LIMIT 1`,
     [clienteId, exercicio],
   );
   return linha ? linha.carga_kg : null;
@@ -643,7 +647,7 @@ export async function ultimaCargaDoExercicio(db: SQLiteDatabase, clienteId: numb
 
 export async function registrarSerie(
   db: SQLiteDatabase,
-  serie: { cliente_id: number; sessao_uuid: string; data: string; exercicio: string; repeticoes: number; carga_kg: number },
+  serie: { cliente_id: number; sessao_uuid: string; data: string; exercicio: string; repeticoes: number; carga_kg: number; tipo: TipoSerie | null },
 ): Promise<void> {
   const agora = new Date().toISOString();
   const anterior = await db.getFirstAsync<{ n: number }>(
@@ -651,8 +655,8 @@ export async function registrarSerie(
     [serie.sessao_uuid, serie.exercicio],
   );
   await db.runAsync(
-    `INSERT INTO series_executadas (cliente_id, sessao_uuid, data, exercicio, numero, repeticoes, carga_kg, criado_em, uuid, atualizado_em)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO series_executadas (cliente_id, sessao_uuid, data, exercicio, numero, repeticoes, carga_kg, tipo, criado_em, uuid, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       serie.cliente_id,
       serie.sessao_uuid,
@@ -661,6 +665,7 @@ export async function registrarSerie(
       (anterior?.n ?? 0) + 1,
       serie.repeticoes,
       serie.carga_kg,
+      serie.tipo,
       agora,
       Crypto.randomUUID(),
       agora,
@@ -670,4 +675,39 @@ export async function registrarSerie(
 
 export async function excluirSerie(db: SQLiteDatabase, id: number): Promise<void> {
   await db.runAsync(`DELETE FROM series_executadas WHERE id = ?`, [id]);
+}
+
+export async function listarSeriesDoCliente(db: SQLiteDatabase, clienteId: number): Promise<SerieExecutada[]> {
+  return db.getAllAsync<SerieExecutada>(
+    `SELECT ${COLUNAS_SERIE} FROM series_executadas WHERE cliente_id = ? ORDER BY data, criado_em, id`,
+    [clienteId],
+  );
+}
+
+// Histórico vindo de outro app. Não cria sessão (não há leituras nem duração confiável): as séries
+// entram com um sessao_uuid "importado:<treino>", que também impede importar duas vezes.
+export async function importarSeries(
+  db: SQLiteDatabase,
+  clienteId: number,
+  series: (Omit<SerieExecutada, 'id' | 'cliente_id' | 'sessao_uuid'> & { inicio: string })[],
+): Promise<number> {
+  const agora = new Date().toISOString();
+  let novas = 0;
+  await db.withTransactionAsync(async () => {
+    for (const s of series) {
+      const origem = `importado:${s.inicio}`;
+      const existe = await db.getFirstAsync(
+        `SELECT id FROM series_executadas WHERE cliente_id = ? AND sessao_uuid = ? AND exercicio = ? COLLATE NOCASE AND numero = ?`,
+        [clienteId, origem, s.exercicio, s.numero],
+      );
+      if (existe) continue;
+      await db.runAsync(
+        `INSERT INTO series_executadas (cliente_id, sessao_uuid, data, exercicio, numero, repeticoes, carga_kg, tipo, criado_em, uuid, atualizado_em)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [clienteId, origem, s.data, s.exercicio, s.numero, s.repeticoes, s.carga_kg, s.tipo, agora, Crypto.randomUUID(), agora],
+      );
+      novas++;
+    }
+  });
+  return novas;
 }

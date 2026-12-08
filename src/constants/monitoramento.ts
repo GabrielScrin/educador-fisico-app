@@ -9,6 +9,7 @@
 //   vale até a próxima (no máximo `LIMITE_SEGUNDOS`) e a última até o fim da sessão. É uma
 //   estimativa e a tela a chama assim.
 
+import { umRmEstimado } from '@/constants/avaliacao';
 import type { ExercicioForca } from '@/constants/treino';
 
 export type ZonaFc = { id: 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5'; de: number; ate: number; nome: string };
@@ -94,10 +95,14 @@ export function cargaExternaPrescrita(exercicios: ExercicioForca[]): CargaExtern
   return { exercicios: nomeados, series, repeticoes, volumeKg };
 }
 
-export type SerieFeita = { exercicio: string; repeticoes: number; carga_kg: number };
+export type SerieFeita = { exercicio: string; repeticoes: number; carga_kg: number; tipo?: string | null };
+
+// Aquecimento não é série de trabalho: fica fora do volume executado e dos recordes.
+const deTrabalho = <T extends SerieFeita>(series: T[]) => series.filter((s) => s.tipo !== 'aquecimento');
 
 // Carga externa EXECUTADA: o que foi registrado série a série durante a sessão.
-export function cargaExternaExecutada(series: SerieFeita[]): CargaExterna {
+export function cargaExternaExecutada(todas: SerieFeita[]): CargaExterna {
+  const series = deTrabalho(todas);
   const nomes = new Set(series.map((s) => s.exercicio.trim().toLowerCase()));
   return {
     exercicios: nomes.size,
@@ -105,4 +110,43 @@ export function cargaExternaExecutada(series: SerieFeita[]): CargaExterna {
     repeticoes: series.reduce((a, s) => a + s.repeticoes, 0),
     volumeKg: series.reduce((a, s) => a + s.repeticoes * s.carga_kg, 0),
   };
+}
+
+export type Recorde = {
+  exercicio: string;
+  maiorCarga: { carga_kg: number; repeticoes: number; data: string };
+  melhor1rm: { kg: number; data: string } | null;
+  curva: number[]; // melhor 1RM estimado de cada dia, do mais antigo ao mais novo
+};
+
+// Acima disso a estimativa de 1RM erra demais.
+const REPETICOES_MAX_1RM = 12;
+
+export function recordesPorExercicio(series: (SerieFeita & { data: string })[]): Recorde[] {
+  const grupos = new Map<string, (SerieFeita & { data: string })[]>();
+  for (const s of deTrabalho(series)) {
+    if (!(s.carga_kg > 0)) continue;
+    const chave = s.exercicio.trim().toLowerCase();
+    grupos.set(chave, [...(grupos.get(chave) ?? []), s]);
+  }
+  return [...grupos.values()]
+    .map((grupo) => {
+      const maior = grupo.reduce((a, b) =>
+        b.carga_kg > a.carga_kg || (b.carga_kg === a.carga_kg && b.repeticoes > a.repeticoes) ? b : a,
+      );
+      const porDia = new Map<string, number>();
+      for (const s of grupo) {
+        if (s.repeticoes < 1 || s.repeticoes > REPETICOES_MAX_1RM) continue;
+        porDia.set(s.data, Math.max(porDia.get(s.data) ?? 0, umRmEstimado(s.carga_kg, s.repeticoes)));
+      }
+      const dias = [...porDia].sort(([a], [b]) => a.localeCompare(b));
+      const melhor = dias.length ? dias.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
+      return {
+        exercicio: grupo[grupo.length - 1].exercicio.trim(),
+        maiorCarga: { carga_kg: maior.carga_kg, repeticoes: maior.repeticoes, data: maior.data },
+        melhor1rm: melhor ? { kg: melhor[1], data: melhor[0] } : null,
+        curva: dias.map(([, kg]) => kg),
+      };
+    })
+    .sort((a, b) => a.exercicio.localeCompare(b.exercicio, 'pt-BR'));
 }

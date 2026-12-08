@@ -5,6 +5,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { CabecalhoTela } from '@/components/cabecalho-tela';
+import { Recordes } from '@/components/recordes';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TrendChart } from '@/components/trend-chart';
@@ -61,8 +62,10 @@ export default function ProgressoCliente() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <CabecalhoTela cima={`Progresso · ${cliente?.nome ?? ''}`} titulo="Prontidão e esforço" />
+        <CabecalhoTela cima={`Progresso · ${cliente?.nome ?? ''}`} titulo="Força, prontidão e esforço" />
         <ScrollView contentContainerStyle={styles.conteudo}>
+          <Recordes clienteId={clienteId} />
+
           <Bloco titulo="Índice de bem-estar" subtitulo={bem.length ? `${bem.length} registros · último ${formatarDataCurta(serie.bem_estar[bem.length - 1].data)}` : undefined}>
             {bem.length === 0 ? (
               <Vazio />

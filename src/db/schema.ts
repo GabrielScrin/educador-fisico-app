@@ -201,4 +201,8 @@ export const MIGRATIONS = [
     WHEN OLD.uuid IS NOT NULL AND OLD.sincronizado_em IS NOT NULL
     BEGIN INSERT OR IGNORE INTO exclusoes (tabela, uuid) VALUES ('series_executadas', OLD.uuid); END;
   `,
+  // Tipo da série: 'aquecimento', 'drop' ou 'falha' (nulo = normal).
+  `
+  ALTER TABLE series_executadas ADD COLUMN tipo TEXT;
+  `,
 ];
