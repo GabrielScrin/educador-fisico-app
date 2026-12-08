@@ -400,7 +400,12 @@ export function formatarNumero(v: number | string): string {
 
 export function formatarDataCurta(iso: string | null): string {
   if (!iso) return '—';
-  const [a, m, d] = iso.slice(0, 10).split('-');
+  // Data pura ("AAAA-MM-DD") sai como está; data com hora (UTC) é convertida para o dia local.
+  if (iso.length > 10) {
+    const x = new Date(iso);
+    return `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}/${x.getFullYear()}`;
+  }
+  const [a, m, d] = iso.split('-');
   return `${d}/${m}/${a}`;
 }
 
