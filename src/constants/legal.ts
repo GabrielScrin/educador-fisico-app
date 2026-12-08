@@ -9,7 +9,7 @@ export const URL_WEB = 'https://educador-fisico-app.vercel.app';
 
 // Quem responde pelo app e por onde falar (dados do rodapé oficial da ARCO).
 const RESPONSAVEL = 'Aliança Arco do Conhecimento Ltda, CNPJ 63.513.016/0001-18, Av. Bosque da Saúde, 1061, conj. 312, São Paulo/SP';
-const CONTATO = 'adm@arcoalianca.com.br';
+const CONTATO = 'mkt@arcoalianca.com.br';
 
 export type SecaoLegal = { titulo: string; paragrafos: string[] };
 export type DocumentoLegal = { titulo: string; secoes: SecaoLegal[] };

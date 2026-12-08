@@ -245,8 +245,9 @@ Feito no código e publicado: política de privacidade e termos (`src/constants/
 rascunho sem revisão de advogado), aceite no cadastro e para contas antigas, exclusão de conta
 (migração `20261211_excluir_conta.sql`) e "esqueci minha senha".
 
-Falta: (1) rodar `scripts/configurar-supabase.mjs` (migrações e Redirect URL); (2) configurar SMTP
-próprio no Supabase; (3) testar exclusão e redefinição com conta temporária; (4) revisão jurídica.
+Migrações 20261211 e 20261212 aplicadas e `/redefinir-senha` liberado em 2026-12-08; exclusão de
+conta testada com conta descartável. Falta: SMTP próprio no Supabase (não há), testar a redefinição
+de senha com e-mail real e revisão jurídica. Contato legal: mkt@arcoalianca.com.br.
 Dados da ARCO vêm do rodapé oficial (pasta `01 - ARCO`).
 
 Decisões do usuário: Rafael autorizou o uso (grupo do WhatsApp) e está revisando o conteúdo
@@ -259,8 +260,7 @@ planos pagos de infraestrutura e repositório privado ficam para depois.
 
 Tipo da série (aquecimento, drop, até a falha; aquecimento fica fora do volume e dos recordes),
 recordes por exercício com curva de 1RM estimado (tela Progresso) e importação do CSV do Hevy e do
-Strong (formatos montados sem arquivo real: testar com um). **Só dar push depois de rodar**
-`scripts/configurar-supabase.mjs` (a coluna `tipo` precisa existir na nuvem, senão o sync falha).
+Strong (formatos montados sem arquivo real: testar com um).
 Ilustrações de exercícios (CC BY-SA 4.0): não usadas; conferir a licença nas fontes antes.
 
 ## Assinatura (planejado, ainda não implementado)
