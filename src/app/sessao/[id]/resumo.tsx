@@ -87,7 +87,10 @@ export default function ResumoSessao() {
     if (salvando) return;
     setSalvando(true);
     await finalizarSessao(db, sessaoId, nota);
-    router.dismissTo({ pathname: '/cliente/[id]', params: { id: String(sessao?.cliente_id ?? '') } });
+    // Fecha a pilha antes: quando a sessão começa pela lista, o prontuário não está nela e a tela
+    // da sessão encerrada ficaria atrás, acessível pelo "voltar".
+    if (router.canDismiss()) router.dismissAll();
+    router.push({ pathname: '/cliente/[id]', params: { id: String(sessao?.cliente_id ?? '') } });
   }
 
   function compartilharWhatsapp() {

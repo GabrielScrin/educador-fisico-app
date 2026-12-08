@@ -22,14 +22,30 @@ async function chamar(url, chave, metodo = 'GET', corpo) {
   return r.json();
 }
 
-// O remetente precisa ser de um domínio já verificado no Resend.
-const { data: dominios } = await chamar('https://api.resend.com/domains', resend);
-const dominio = dominios.find((d) => d.name.endsWith('arcoalianca.com.br') && d.status === 'verified');
-if (!dominio) {
-  console.error('Nenhum domínio da ARCO verificado no Resend ainda:', dominios.map((d) => `${d.name} (${d.status})`).join(', ') || 'nenhum');
+// O remetente precisa ser de um domínio já verificado no Resend. Chave "só envio" não lista
+// domínios, então a prova é um envio ao endereço de teste do Resend, que não chega a ninguém.
+const DOMINIOS = ['app.arcoalianca.com.br', 'arcoalianca.com.br'];
+let remetente;
+const recusas = [];
+for (const nome of DOMINIOS) {
+  const de = `nao-responda@${nome}`;
+  try {
+    await chamar('https://api.resend.com/emails', resend, 'POST', {
+      from: `${NOME_REMETENTE} <${de}>`,
+      to: 'delivered@resend.dev',
+      subject: 'Teste de domínio',
+      text: 'Teste',
+    });
+    remetente = de;
+    break;
+  } catch (erro) {
+    recusas.push(`${nome}: ${erro.message}`);
+  }
+}
+if (!remetente) {
+  console.error('Nenhum domínio da ARCO aceito pelo Resend ainda.', recusas);
   process.exit(1);
 }
-const remetente = `nao-responda@${dominio.name}`;
 
 await chamar(`https://api.supabase.com/v1/projects/${PROJETO}/config/auth`, token, 'PATCH', {
   smtp_host: 'smtp.resend.com',

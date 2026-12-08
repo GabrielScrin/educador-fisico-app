@@ -464,7 +464,7 @@ export default function SessaoAoVivo() {
             <View style={styles.headerTopo}>
               <View style={[styles.pontoPulso, { backgroundColor: theme.accent }]} />
               <ThemedText type="label" themeColor="accent" numberOfLines={1} style={styles.headerLabel}>
-                Sessão em andamento
+                Em andamento
               </ThemedText>
               <ThemedText type="smallBold" style={styles.headerTimer} numberOfLines={1}>
                 {formatarDuracao(tempoTotal)}

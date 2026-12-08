@@ -80,7 +80,7 @@ export function Recordes({ clienteId }: { clienteId: number }) {
       ))}
 
       <Pressable onPress={importar} disabled={importando} style={[styles.botao, { borderColor: theme.border }]}>
-        <ThemedText type="smallBold" style={{ color: theme.accent }}>
+        <ThemedText type="smallBold" style={{ color: theme.accent, textAlign: 'center' }}>
           {importando ? 'Importando...' : 'Importar histórico (CSV do Hevy ou Strong)'}
         </ThemedText>
       </Pressable>
@@ -120,5 +120,5 @@ function LinhaRecorde({ recorde, aberto, onPress }: { recorde: Recorde; aberto: 
 const styles = StyleSheet.create({
   card: { borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
   linha: { borderRadius: Radius.md, padding: Spacing.two, gap: Spacing.one },
-  botao: { minHeight: 48, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  botao: { minHeight: 48, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.two },
 });
