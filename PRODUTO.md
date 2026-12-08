@@ -241,13 +241,13 @@ a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho
 
 ## Preparação para vender (2026-12-08)
 
-Feito no código (ainda sem commit/deploy): política de privacidade e termos (`src/constants/legal.ts`,
+Feito no código e publicado: política de privacidade e termos (`src/constants/legal.ts`,
 rascunho sem revisão de advogado), aceite no cadastro e para contas antigas, exclusão de conta
 (migração `20261211_excluir_conta.sql`) e "esqueci minha senha".
 
-Antes de publicar: (1) preencher RESPONSAVEL e CONTATO em `legal.ts`; (2) aplicar a migração
-20261211 **antes** do deploy; (3) no Supabase, liberar `/redefinir-senha` nas Redirect URLs e
-conferir o envio de e-mail (SMTP próprio); (4) testar exclusão e redefinição com conta temporária.
+Falta: (1) rodar `scripts/configurar-supabase.mjs` (migrações e Redirect URL); (2) configurar SMTP
+próprio no Supabase; (3) testar exclusão e redefinição com conta temporária; (4) revisão jurídica.
+Dados da ARCO vêm do rodapé oficial (pasta `01 - ARCO`).
 
 Decisões do usuário: Rafael autorizou o uso (grupo do WhatsApp) e está revisando o conteúdo
 clínico; escala Borg tratada como de uso livre; sem lojas por ora (custo); cobrança por link
