@@ -213,6 +213,16 @@ a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho
     pôr no `.gitignore`. **Nada foi reescrito ainda.** Backup completo antes de qualquer mudança:
     `C:\Users\gabon\AppData\Local\Temp\educador-backup.bundle` (pode ser apagado pela limpeza do Windows;
     refazer com `git bundle create <arquivo> --all`).
+13. **Conexão com o Meta Muse — protótipo no ar (2026-12-07).** Endereço:
+    `https://apyfxpegxjfgznmfvqzq.supabase.co/functions/v1/muse-mcp` (MCP, somente leitura). A pessoa
+    entra com a conta do app e autoriza em `/oauth/consent` (OAuth 2.1 do Supabase, em beta, com
+    registro dinâmico ligado). Profissional vê os próprios clientes; aluno vê só a si. O secret
+    `MUSE_CLIENTES` limita o protótipo ao **Joao_Teste** (`*` libera todos — só com consentimento dos
+    alunos). Migração `20261210_muse_oauth.sql`: token de app conectado não usa a API de dados.
+    Testado ponta a ponta com conta temporária (API e tela). **Falta:** testar com o Muse de verdade;
+    botão "Desconectar" em Ajustes; política de privacidade e revisão jurídica (LGPD, menores);
+    envio ao Muse Connector Platform (1 clique). Para desligar: desativar o OAuth Server no Supabase
+    ou apagar a função `muse-mcp`.
 10. **Dados de teste restantes no Joao_Teste**: um treino, uma sessão consolidada, um CMJ,
     nascimento/sexo e o código de convite Q6BEZ6A3 (não usado).
 
