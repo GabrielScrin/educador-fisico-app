@@ -219,10 +219,23 @@ a revisão do Rafael nos limites das zonas e nas fórmulas, e testar no aparelho
     registro dinâmico ligado). Profissional vê os próprios clientes; aluno vê só a si. O secret
     `MUSE_CLIENTES` limita o protótipo ao **Joao_Teste** (`*` libera todos — só com consentimento dos
     alunos). Migração `20261210_muse_oauth.sql`: token de app conectado não usa a API de dados.
-    Testado ponta a ponta com conta temporária (API e tela). **Falta:** testar com o Muse de verdade;
+    Testado ponta a ponta com conta temporária (API e tela). **Falta** (teste com o Muse real: feito, ver item 14):
     botão "Desconectar" em Ajustes; política de privacidade e revisão jurídica (LGPD, menores);
     envio ao Muse Connector Platform (1 clique). Para desligar: desativar o OAuth Server no Supabase
     ou apagar a função `muse-mcp`.
+14. **Muse conectado de verdade (2026-12-07)** — o usuário confirmou que deu certo. Como foi:
+    o botão "Conectar" do Muse pede um **ID do cliente**; foi criado no Supabase um cliente OAuth
+    manual "Meta Muse" (público, PKCE, sem segredo, retorno
+    `https://agent.meta.ai/api/hatch/oauth/callback`). O ID está em Supabase → Authentication →
+    OAuth Apps. Depois: colar o ID, entrar com a conta do app, tocar em Autorizar. O consentimento e a
+    sessão OAuth foram registrados no Supabase. Segue limitado ao Joao_Teste.
+    **O usuário achou digitar ID complicado**: aluno e profissional comum não podem passar por isso.
+    Próximos passos: botão "Desconectar", política de privacidade, botão "Conectar ao Muse"/QR code
+    no app, e envio ao Muse Connector Platform (conexão sem digitar nada).
+15. **Versão final instalada (2026-12-07)** — build EAS `preview` (APK, abre sem computador), com as
+    variáveis `EXPO_PUBLIC_SUPABASE_*` cadastradas no ambiente `preview` do EAS. PDF da anamnese
+    testado no aparelho (build de desenvolvimento). **Para o próximo build:** correção da data local
+    (commit c745af7) e nome legível do arquivo PDF (hoje sai um código). Monitor BLE sem teste.
 10. **Dados de teste restantes no Joao_Teste**: um treino, uma sessão consolidada, um CMJ,
     nascimento/sexo e o código de convite Q6BEZ6A3 (não usado).
 
