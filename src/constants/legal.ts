@@ -27,14 +27,14 @@ export const POLITICA_PRIVACIDADE: DocumentoLegal = {
     {
       titulo: '2. Quem decide sobre os dados',
       paragrafos: [
-        'Dados da sua conta (e-mail, nome, CREF): somos o controlador.',
+        'Dados da sua conta (e-mail, nome, registro profissional): somos o controlador.',
         'Dados que o profissional registra sobre os alunos dele: o profissional é o controlador e nós somos o operador, que guarda e processa os dados para ele. O profissional é responsável por informar o aluno e obter o consentimento dele.',
       ],
     },
     {
       titulo: '3. Que dados tratamos',
       paragrafos: [
-        'Conta: e-mail, senha (guardada de forma cifrada, não temos acesso a ela), nome e CREF quando informados.',
+        'Conta: e-mail, senha (guardada de forma cifrada, não temos acesso a ela), nome e registro profissional (CREF ou CREFITO) quando informados.',
         'Cadastro do aluno: nome, contato, data de nascimento, sexo, altura, objetivo e frequência de treino.',
         'Dados de saúde (dados pessoais sensíveis): respostas da anamnese, avaliações físicas (medidas corporais, pressão, exames e testes informados), percepção de esforço e de dor, frequência cardíaca, bem-estar, salto vertical, variabilidade da frequência cardíaca, treinos prescritos e executados e anotações das sessões.',
         'Áudio: somente quando o profissional grava uma nota por voz.',
@@ -98,7 +98,7 @@ export const TERMOS_DE_USO: DocumentoLegal = {
     {
       titulo: '1. O serviço',
       paragrafos: [
-        `O Educador Físico, oferecido por ${RESPONSAVEL}, é uma ferramenta para profissionais de Educação Física registrarem anamnese, avaliação, prescrição, prontidão, sessões e progresso dos alunos. O aluno convidado pode responder a anamnese e o bem-estar.`,
+        `O Educador Físico, oferecido por ${RESPONSAVEL}, é uma ferramenta para profissionais de Educação Física e de Fisioterapia registrarem anamnese, avaliação, prescrição, prontidão, sessões e progresso dos alunos. O aluno convidado pode responder a anamnese e o bem-estar.`,
         'Ao criar a conta, você aceita estes termos e a política de privacidade.',
       ],
     },
@@ -113,7 +113,7 @@ export const TERMOS_DE_USO: DocumentoLegal = {
       titulo: '3. Obrigações de quem usa',
       paragrafos: [
         'Informar dados verdadeiros e manter a senha em segredo.',
-        'Profissional: estar habilitado e com registro regular no CREF, informar os alunos sobre o registro dos dados, obter o consentimento deles (e o do responsável, para menores) e usar os dados apenas no atendimento.',
+        'Profissional: estar habilitado e com registro regular no conselho da profissão (CREF ou CREFITO), informar os alunos sobre o registro dos dados, obter o consentimento deles (e o do responsável, para menores) e usar os dados apenas no atendimento.',
         'Não tentar acessar dados de outras contas, copiar o app ou usá-lo de forma ilegal.',
       ],
     },

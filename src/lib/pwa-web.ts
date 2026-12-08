@@ -8,7 +8,7 @@ export function configurarPwaWeb() {
   document.documentElement.lang = 'pt-BR';
   document.title = 'Educador Físico';
 
-  adicionarMeta('description', 'Registro de esforço e dor do cliente, sessão a sessão, pro educador físico usar em pé durante o treino.');
+  adicionarMeta('description', 'Registro de esforço e dor do cliente, sessão a sessão, para personal trainers e fisioterapeutas usarem em pé, durante o atendimento.');
   adicionarMeta('theme-color', '#0B0F12');
   adicionarMeta('apple-mobile-web-app-capable', 'yes');
   adicionarMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');

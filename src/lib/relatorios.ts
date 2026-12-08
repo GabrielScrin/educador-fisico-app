@@ -33,8 +33,14 @@ function esc(texto: string): string {
     .replace(/"/g, '&quot;');
 }
 
+// O campo guarda CREF ou CREFITO. Valor sem sigla é de antes da opção de fisioterapia: é CREF.
+export function registroProfissional(valor: string | null): string | null {
+  if (!valor) return null;
+  return /^cref/i.test(valor) ? valor : `CREF ${valor}`;
+}
+
 function assinatura(p: Profissional): string {
-  const partes = [p.nome, p.cref ? `CREF ${p.cref}` : null].filter(Boolean);
+  const partes = [p.nome, registroProfissional(p.cref)].filter(Boolean);
   return partes.length ? `${esc(partes.join(' · '))} · gerado pelo app` : 'Gerado pelo app';
 }
 

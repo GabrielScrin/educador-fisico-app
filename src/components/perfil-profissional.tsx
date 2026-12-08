@@ -7,10 +7,10 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
-import type { Profissional } from '@/lib/relatorios';
+import { registroProfissional, type Profissional } from '@/lib/relatorios';
 import { supabase } from '@/lib/supabase';
 
-// Nome e CREF que assinam os relatórios em PDF. Ficam nos metadados da conta Supabase (não no
+// Nome e registro (CREF ou CREFITO) que assinam os relatórios em PDF. Ficam nos metadados da conta Supabase (não no
 // SQLite) para valerem em todos os aparelhos em que o profissional entrar.
 export function profissionalDaSessao(session: Session | null): Profissional {
   const meta = (session?.user.user_metadata ?? {}) as { nome?: string; cref?: string };
@@ -48,7 +48,7 @@ export function EditorPerfilProfissional() {
     setAberto(false);
   }
 
-  const resumo = [atual.nome, atual.cref ? `CREF ${atual.cref}` : null].filter(Boolean).join(' · ');
+  const resumo = [atual.nome, registroProfissional(atual.cref)].filter(Boolean).join(' · ');
   const input = [styles.input, { backgroundColor: theme.backgroundSelected, color: theme.text }];
 
   return (
@@ -61,7 +61,7 @@ export function EditorPerfilProfissional() {
           <MaterialSymbol name="badge" size={18} color={theme.accent} />
         </View>
         <View style={{ flex: 1 }}>
-          <ThemedText type="smallBold">Nome e CREF nos relatórios</ThemedText>
+          <ThemedText type="smallBold">Nome e registro nos relatórios</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {resumo || 'Não preenchido: os PDFs saem sem assinatura'}
           </ThemedText>
@@ -71,7 +71,7 @@ export function EditorPerfilProfissional() {
       {aberto ? (
         <View style={styles.form}>
           <TextInput value={nome} onChangeText={setNome} placeholder="Nome profissional" placeholderTextColor={theme.textMuted} style={input} />
-          <TextInput value={cref} onChangeText={setCref} placeholder="CREF (ex.: 012345-G/SP)" placeholderTextColor={theme.textMuted} style={input} />
+          <TextInput value={cref} onChangeText={setCref} placeholder="CREF ou CREFITO (ex.: CREFITO 12345-F)" placeholderTextColor={theme.textMuted} style={input} />
           {erro ? (
             <ThemedText type="small" style={{ color: theme.danger }}>
               {erro}

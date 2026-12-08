@@ -95,7 +95,7 @@ export default function BemVindo() {
                 <View style={[styles.selo, { borderColor: theme.border }]}>
                   <View style={[styles.ponto, { backgroundColor: theme.accent }]} />
                   <ThemedText type="label" themeColor="textMuted">
-                    Para educadores físicos
+                    Para personal trainers e fisioterapeutas
                   </ThemedText>
                 </View>
                 <ThemedText type="title" style={[styles.titulo, desktop && styles.tituloDesktop]}>
