@@ -215,7 +215,7 @@ export default function PerfilCliente() {
 
                     <ThemedText type="small" themeColor="textMuted">
 
-                      {resumoGeral?.total_sessoes ?? 0} sessões registradas
+                      {resumoGeral?.total_sessoes ?? 0} {resumoGeral?.total_sessoes === 1 ? 'sessão registrada' : 'sessões registradas'}
 
                     </ThemedText>
 
@@ -338,7 +338,7 @@ export default function PerfilCliente() {
                   </ThemedText>
                 ) : null}
                 <ThemedText type="small" themeColor="textMuted">
-                  {resumoGeral?.total_sessoes ?? 0} sessões registradas
+                  {resumoGeral?.total_sessoes ?? 0} {resumoGeral?.total_sessoes === 1 ? 'sessão registrada' : 'sessões registradas'}
                 </ThemedText>
               </View>
             </View>

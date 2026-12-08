@@ -146,7 +146,9 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
         </ThemedText>
         {series.length > 0 && (
           <ThemedText type="label" themeColor="textSecondary">
-            {series.length} séries{total.volumeKg > 0 ? ` · ${Math.round(total.volumeKg).toLocaleString('pt-BR')} kg` : ''}
+            {total.series} {total.series === 1 ? 'série' : 'séries'}
+            {series.length > total.series ? ` + ${series.length - total.series} aquec.` : ''}
+            {total.volumeKg > 0 ? ` · ${Math.round(total.volumeKg).toLocaleString('pt-BR')} kg` : ''}
           </ThemedText>
         )}
       </View>
