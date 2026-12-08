@@ -127,6 +127,8 @@ function RootNavigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Autorização de aplicativo conectado: abre com ou sem sessão. */}
+      <Stack.Screen name="oauth/consent" options={{ contentStyle: AREA_WEB }} />
     </Stack>
   );
 

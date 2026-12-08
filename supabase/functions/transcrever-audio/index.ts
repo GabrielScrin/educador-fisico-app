@@ -16,6 +16,16 @@ Deno.serve(async (req) => {
     return new Response('Method not allowed', { status: 405 });
   }
 
+  // Token de aplicativo conectado por OAuth (claim client_id) não usa esta função.
+  const jwt = (req.headers.get('authorization')?.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/');
+  try {
+    if (JSON.parse(atob(jwt.padEnd(Math.ceil(jwt.length / 4) * 4, '='))).client_id) {
+      return new Response('Forbidden', { status: 403 });
+    }
+  } catch {
+    // Sem JWT legível: o verify_jwt do Supabase já barrou o que não é válido.
+  }
+
   const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
   if (!geminiApiKey) {
     return Response.json(
