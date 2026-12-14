@@ -3,7 +3,7 @@
 // (novo fornecedor, novo campo sensível, novo compartilhamento), muda o texto e sobe a versão.
 
 // Mudar este valor faz todo mundo aceitar de novo no próximo acesso.
-export const VERSAO_TERMOS = '2026-12-08';
+export const VERSAO_TERMOS = '2026-12-14';
 
 export const URL_WEB = 'https://educador-fisico-app.vercel.app';
 
@@ -55,6 +55,7 @@ export const POLITICA_PRIVACIDADE: DocumentoLegal = {
         'No aparelho do profissional, em um banco de dados local.',
         'Supabase: contas, banco de dados na nuvem e funções do servidor.',
         'Vercel: hospedagem da versão web.',
+        'Hotmart: venda e cobrança da assinatura. Recebe o e-mail da conta e os dados de pagamento, que não passam pelo app.',
         'Google (Gemini): o áudio da nota por voz é enviado para ser transcrito. Não guardamos o áudio no nosso servidor. A transcrição usa hoje o plano gratuito do Google, cujos termos permitem que o conteúdo enviado seja usado pelo Google para melhorar os produtos dele, inclusive com revisão por pessoas. Não diga na gravação nomes ou informações que identifiquem o aluno. Quem preferir pode digitar a nota.',
         'Aplicativos conectados por você (por exemplo, o agente Meta Muse): só recebem dados se você autorizar a conexão, e somente para leitura.',
         'Esses fornecedores podem processar dados fora do Brasil. Também podemos entregar dados quando a lei ou uma ordem judicial exigir.',
@@ -120,7 +121,8 @@ export const TERMOS_DE_USO: DocumentoLegal = {
     {
       titulo: '4. Planos e pagamento',
       paragrafos: [
-        'Quando houver plano pago, preço, forma de pagamento, renovação e cancelamento serão informados antes da contratação.',
+        'O profissional usa o app de graça por 7 dias (ou pelo período de bônus informado na oferta que você comprou). Depois, o acesso custa R$ 29,90 por mês, cobrados pela Hotmart e renovados automaticamente até o cancelamento. O aluno convidado não paga.',
+        'O cancelamento é feito na área de compras da Hotmart (há um atalho no app, em Ajustes) e vale a partir do fim do período já pago. Antes de excluir a conta, cancele a assinatura. Sem assinatura, o acesso é bloqueado e os dados continuam guardados.',
         'Compras feitas pela internet podem ser canceladas em até 7 dias, com devolução do valor (art. 49 do Código de Defesa do Consumidor).',
       ],
     },

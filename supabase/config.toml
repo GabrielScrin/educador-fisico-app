@@ -416,3 +416,11 @@ enabled = true
 # Muse (Meta): a função valida o token OAuth ela mesma, para poder responder à descoberta sem login.
 [functions.muse-mcp]
 verify_jwt = false
+
+# Stripe: sem JWT; a função confere a assinatura do próprio Stripe.
+[functions.stripe-webhook]
+verify_jwt = false
+
+# Hotmart: sem JWT; a função confere o hottok da conta.
+[functions.hotmart-webhook]
+verify_jwt = false

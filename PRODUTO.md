@@ -264,6 +264,23 @@ Strong (formatos montados sem arquivo real: testar com um).
 Galeria de exercícios (aba Exercícios, prescrição e sessão): usa as ilustrações obtidas via GymMane
 (Workout Guide e Everkinetic, CC BY-SA 4.0), com o crédito visível no app. Falta testar no aparelho.
 
+## Cobrança: Hotmart primeiro, Stripe na etapa de escala
+
+Em 2026-12-14: produto ARCO Move na Hotmart (ID 9257653, aprovado, "Vendas ativas"),
+https://pay.hotmart.com/R108959599W, webhook 2.0.0 para `supabase/functions/hotmart-webhook`. Teste da Hotmart
+recebido e compra, cancelamento e reembolso simulados com conta descartável. **Falta:** publicar o app (liga a
+cobrança e começa os 7 dias; bônus de 6 meses para quem está em `bonus_emails`, a lista do painel do projeto `arco-bonus`), e-mails de cortesia e uma compra real para confirmar que o `sck` volta no aviso
+(sem ele, a conta é achada pelo e-mail da compra). O Stripe abaixo ficou pronto em modo de teste, para depois.
+
+## Cobrança por Stripe (decidida e codificada em 2026-12-14, ainda não ligada)
+
+7 dias grátis sem cartão, depois R$ 29,90 por mês; aluno não paga. Código: `supabase/migrations/20261214_assinaturas.sql`
+(`meu_acesso()`), função `stripe-webhook`, tela `src/app/assinatura.tsx` e `src/hooks/use-assinatura.tsx`.
+Fica desligada enquanto `src/constants/assinatura.ts` não tiver o link. **Para ligar:** pôr `STRIPE_SECRET_KEY`
+(primeiro a de teste) no `.env` e rodar `node --env-file=.env scripts/configurar-stripe.mjs <e-mails de cortesia>`.
+**Falta:** pagar e cancelar em modo de teste (banco e função ainda não rodaram). O bloqueio é feito no app,
+não nas tabelas. Substitui o plano RevenueCat abaixo.
+
 ## Assinatura (planejado, ainda não implementado)
 
 Decisão tomada em 2026-09-26: o app vai ganhar um serviço de assinatura (o educador físico paga

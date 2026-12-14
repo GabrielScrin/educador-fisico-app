@@ -19,6 +19,7 @@ import { MenuLateral } from '@/components/menu-lateral';
 import { VERSAO_TERMOS } from '@/constants/legal';
 import { Colors } from '@/constants/theme';
 import { applyMigrations } from '@/db/migrate';
+import { AssinaturaProvider, useAssinatura } from '@/hooks/use-assinatura';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { LARGURA_MAX_CONTEUDO, useLayoutDesktop } from '@/hooks/use-layout-desktop';
 import { SyncProvider } from '@/hooks/use-sync';
@@ -52,6 +53,7 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName="educador-fisico.db" onInit={applyMigrations}>
       <AuthProvider>
+       <AssinaturaProvider>
         <SyncProvider>
           <ThemeProvider value={NAV_THEME}>
             <DialogoProvider>
@@ -60,6 +62,7 @@ export default function RootLayout() {
             </DialogoProvider>
           </ThemeProvider>
         </SyncProvider>
+       </AssinaturaProvider>
       </AuthProvider>
     </SQLiteProvider>
   );
@@ -82,6 +85,7 @@ function RootNavigator() {
   });
   const { session, carregando, aluno } = useAuth();
   const desktop = useLayoutDesktop();
+  const { liberado } = useAssinatura();
   const pronto = fontsLoaded && !carregando;
   // Sem o aceite da versão atual dos termos, a conta só enxerga a tela de aceite.
   const aceitou = session?.user.user_metadata?.termos_versao === VERSAO_TERMOS;
@@ -111,7 +115,7 @@ function RootNavigator() {
         <Stack.Screen name="aluno/anamnese" />
         <Stack.Screen name="aluno/bem-estar" />
       </Stack.Protected>
-      <Stack.Protected guard={aceitou && !aluno}>
+      <Stack.Protected guard={aceitou && !aluno && liberado}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="cliente/novo" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />
         <Stack.Screen name="cliente/[id]" options={{ contentStyle: AREA_WEB }} />
@@ -126,6 +130,10 @@ function RootNavigator() {
         <Stack.Screen name="sessao/[id]" options={{ gestureEnabled: false, contentStyle: AREA_WEB }} />
         <Stack.Screen name="sessao/[id]/resumo" options={{ gestureEnabled: false, contentStyle: AREA_WEB }} />
         <Stack.Screen name="escalas" options={{ presentation: 'modal', contentStyle: AREA_WEB }} />
+      </Stack.Protected>
+      {/* Depois das abas: só vira a tela inicial quando o acesso acaba. */}
+      <Stack.Protected guard={aceitou && !aluno}>
+        <Stack.Screen name="assinatura" options={{ contentStyle: AREA_WEB }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session && !aceitou}>
         <Stack.Screen name="aceite" />
@@ -146,7 +154,7 @@ function RootNavigator() {
   // (inclusive as de detalhe). Visitante e celular veem só a navegação normal.
   return (
     <View style={styles.fundoWeb}>
-      {desktop && aceitou && !aluno ? (
+      {desktop && aceitou && !aluno && liberado ? (
         <View style={styles.shell}>
           <MenuLateral />
           <View style={styles.areaShell}>{navegacao}</View>

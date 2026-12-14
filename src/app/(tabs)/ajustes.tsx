@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
+import { descreverAcesso } from '@/app/assinatura';
 import { LinksLegais } from '@/components/aceite-termos';
 import { ExcluirConta } from '@/components/excluir-conta';
 import { MaterialSymbol } from '@/components/material-symbol';
@@ -11,6 +12,7 @@ import { EditorPerfilProfissional } from '@/components/perfil-profissional';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
+import { COBRANCA_ATIVA, useAssinatura } from '@/hooks/use-assinatura';
 import { useAuth } from '@/hooks/use-auth';
 import { useSync } from '@/hooks/use-sync';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,6 +24,7 @@ export default function Ajustes() {
   const theme = useTheme();
   const versao = Constants.expoConfig?.version ?? '—';
   const { session } = useAuth();
+  const { acesso } = useAssinatura();
   const { estado, ultimaSincronizacao, erro, conflitos, sincronizarAgora } = useSync();
 
   function sair() {
@@ -62,6 +65,14 @@ export default function Ajustes() {
               </ThemedText>
             </Pressable>
           </Secao>
+
+          {COBRANCA_ATIVA && (
+            <Secao titulo="Assinatura">
+              <Pressable onPress={() => router.push('/assinatura')} accessibilityRole="button">
+                <Linha icone="credit_card" titulo="Ver assinatura" subtitulo={descreverAcesso(acesso)} />
+              </Pressable>
+            </Secao>
+          )}
 
           <Secao titulo="Dados e privacidade">
             <Linha
