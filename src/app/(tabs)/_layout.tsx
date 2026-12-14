@@ -54,9 +54,8 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: Fonts.bold,
+    // Sem maiúsculas: com cinco abas, os nomes saíam cortados no celular.
     fontSize: 10,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
   },
   areaDesktop: {
     flex: 1,
