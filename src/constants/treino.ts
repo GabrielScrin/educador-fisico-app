@@ -1,3 +1,5 @@
+import artes from '@/constants/artes-exercicios.json';
+
 // Prescrição (etapa 04 do ARCO): cada dia do calendário recebe um treino de força ou aeróbio.
 // Força — 11 variáveis por exercício (relatório, ficha de treino seção 03): exercício e
 // agrupamento (bi-set, circuito, cluster), séries, repetições ou tempo, intensidade, carga,
@@ -58,7 +60,9 @@ export type DadosTreino = Partial<DadosForca> & Partial<DadosAerobio>;
 
 export const ROTULO_TIPO: Record<TipoTreino, string> = { forca: 'Força', aerobio: 'Aeróbio' };
 
-export const EXERCICIOS_SUGERIDOS: { grupo: string; nomes: string[] }[] = [
+type GrupoExercicios = { grupo: string; nomes: string[] };
+
+const EXERCICIOS_BASE: GrupoExercicios[] = [
   { grupo: 'Pernas', nomes: ['Agachamento livre', 'Agachamento frontal', 'Agachamento búlgaro', 'Leg press 45°', 'Cadeira extensora', 'Mesa flexora', 'Stiff', 'Levantamento terra', 'Afundo', 'Passada', 'Elevação pélvica', 'Cadeira abdutora', 'Cadeira adutora', 'Panturrilha em pé', 'Panturrilha sentado'] },
   { grupo: 'Peito', nomes: ['Supino reto', 'Supino inclinado', 'Supino declinado', 'Crucifixo', 'Crossover', 'Flexão de braço', 'Peck deck'] },
   { grupo: 'Costas', nomes: ['Puxada frontal', 'Remada curvada', 'Remada baixa', 'Remada unilateral', 'Barra fixa', 'Pulldown', 'Extensão lombar'] },
@@ -68,10 +72,15 @@ export const EXERCICIOS_SUGERIDOS: { grupo: string; nomes: string[] }[] = [
   { grupo: 'Potência', nomes: ['Salto vertical (CMJ)', 'Salto em caixa', 'Arremesso de medicine ball', 'Kettlebell swing', 'Sentar e levantar'] },
 ];
 
+// Os mais comuns (acima) vêm primeiro em cada grupo; os demais vêm da galeria de ilustrações.
+export const EXERCICIOS_SUGERIDOS: GrupoExercicios[] = [...new Set([...EXERCICIOS_BASE, ...artes.grupos].map((g) => g.grupo))].map(
+  (grupo) => ({ grupo, nomes: [...EXERCICIOS_BASE, ...artes.grupos].filter((g) => g.grupo === grupo).flatMap((g) => g.nomes) })
+);
+
 export function sugerirExercicios(texto: string, limite = 6): string[] {
   const t = texto.trim().toLowerCase();
   if (t.length < 2) return [];
-  const todos = EXERCICIOS_SUGERIDOS.flatMap((g) => g.nomes);
+  const todos = [...EXERCICIOS_BASE, ...artes.grupos].flatMap((g) => g.nomes);
   return todos.filter((n) => n.toLowerCase().includes(t) && n.toLowerCase() !== t).slice(0, limite);
 }
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CreditoIlustracoes, FiguraExercicio, ModalExercicio, temFigura } from '@/components/figura-exercicio';
@@ -19,14 +19,15 @@ export default function Exercicios() {
   const theme = useTheme();
   const [busca, setBusca] = useState('');
   const [aberto, setAberto] = useState<string | null>(null);
+  const [grupo, setGrupo] = useState<string | null>(null);
 
   const secoes = useMemo(() => {
     const t = normalizar(busca.trim());
-    return EXERCICIOS_SUGERIDOS.map((g) => ({
+    return EXERCICIOS_SUGERIDOS.filter((g) => !grupo || g.grupo === grupo).map((g) => ({
       title: g.grupo,
       data: g.nomes.filter((n) => temFigura(n) && normalizar(n).includes(t)),
     })).filter((s) => s.data.length > 0);
-  }, [busca]);
+  }, [busca, grupo]);
 
   return (
     <ThemedView style={styles.container}>
@@ -40,6 +41,23 @@ export default function Exercicios() {
             placeholderTextColor={theme.textMuted}
             style={[styles.busca, { backgroundColor: theme.backgroundElement, color: theme.text }]}
           />
+        </View>
+        <View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtros} keyboardShouldPersistTaps="handled">
+            {[null, ...EXERCICIOS_SUGERIDOS.map((g) => g.grupo)].map((g) => (
+              <Pressable
+                key={g ?? 'todos'}
+                onPress={() => setGrupo(g)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: grupo === g }}
+                style={[styles.filtro, { backgroundColor: grupo === g ? theme.accent : theme.backgroundElement }]}
+              >
+                <ThemedText type="smallBold" style={grupo === g ? { color: theme.background } : undefined}>
+                  {g ?? 'Todos'}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
         <SectionList
           sections={secoes}
@@ -83,6 +101,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   topo: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.two },
   busca: { borderRadius: Radius.md, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16 },
+  filtros: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.two },
+  filtro: { borderRadius: Radius.md, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   lista: { padding: Spacing.three, gap: Spacing.two },
   grupo: { paddingTop: Spacing.two },
   item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.md, padding: Spacing.two, paddingRight: Spacing.three },

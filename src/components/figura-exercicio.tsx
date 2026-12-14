@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Asset } from 'expo-asset';
+import { File } from 'expo-file-system';
 import Svg, { Path } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ARQUIVOS_ARTE } from '@/constants/artes-arquivos';
 import artes from '@/constants/artes-exercicios.json';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const PORNOME: Record<string, string> = artes.porNome;
-const QUADROS: Record<string, string[]> = artes.quadros;
 
 function normalizar(nome: string): string {
   return nome.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -19,18 +21,60 @@ const INDICE = new Map(Object.entries(PORNOME).map(([nome, arte]) => [normalizar
 
 // Só nome exato (sem diferenciar acento e caixa): mostrar a figura de outro exercício parecido
 // ensinaria o movimento errado.
-function quadrosDe(nome: string): string[] | null {
-  const arte = INDICE.get(normalizar(nome));
-  return arte ? QUADROS[arte] : null;
+function arteDe(nome: string): string | null {
+  return INDICE.get(normalizar(nome)) ?? null;
 }
 
 export function temFigura(nome: string): boolean {
-  return quadrosDe(nome) !== null;
+  return arteDe(nome) !== null;
+}
+
+const lidas = new Map<string, Promise<string[]>>();
+
+async function lerArte(arte: string): Promise<string[]> {
+  const asset = Asset.fromModule(ARQUIVOS_ARTE[arte]);
+  let texto: string;
+  if (Platform.OS === 'web') {
+    const resposta = await fetch(asset.uri);
+    if (!resposta.ok) throw new Error(`Ilustração ${arte}: ${resposta.status}`);
+    texto = await resposta.text();
+  } else {
+    await asset.downloadAsync();
+    texto = await new File(asset.localUri!).text();
+  }
+  return texto.split('\n').filter(Boolean);
+}
+
+function useQuadros(arte: string | null): string[] | null {
+  const [lido, setLido] = useState<{ arte: string; quadros: string[] } | null>(null);
+
+  useEffect(() => {
+    if (!arte) return;
+    let ativo = true;
+    let pedido = lidas.get(arte);
+    if (!pedido) {
+      pedido = lerArte(arte);
+      lidas.set(arte, pedido);
+    }
+    pedido.then(
+      (quadros) => ativo && setLido({ arte, quadros }),
+      (erro) => {
+        lidas.delete(arte); // tenta de novo na próxima vez que aparecer
+        console.warn(erro);
+      }
+    );
+    return () => {
+      ativo = false;
+    };
+  }, [arte]);
+
+  return lido && lido.arte === arte ? lido.quadros : null;
 }
 
 export function FiguraExercicio({ nome, tamanho, animar = false }: { nome: string; tamanho: number; animar?: boolean }) {
   const theme = useTheme();
-  const quadros = quadrosDe(nome);
+  const arte = arteDe(nome);
+  const quadros = useQuadros(arte);
   const [passo, setPasso] = useState(0);
   const total = quadros?.length ?? 0;
 
@@ -40,7 +84,9 @@ export function FiguraExercicio({ nome, tamanho, animar = false }: { nome: strin
     return () => clearInterval(id);
   }, [animar, total]);
 
-  if (!quadros) return null;
+  if (!arte) return null;
+  // Reserva o espaço enquanto o arquivo é lido, para a tela não pular.
+  if (!quadros) return <View style={{ width: tamanho, height: tamanho }} />;
   // Vai e volta (0, 1, 2, 1, ...), como o movimento de verdade.
   const ciclo = Math.max(1, (total - 1) * 2);
   const i = passo % ciclo;
@@ -58,7 +104,7 @@ export function CreditoIlustracoes() {
   return (
     <Pressable onPress={() => Linking.openURL('https://github.com/bryllim/workout-guide')} accessibilityRole="link">
       <ThemedText type="small" themeColor="textMuted" style={styles.credito}>
-        Ilustrações: Workout Guide (Bryl Lim) e Everkinetic, licença CC BY-SA 4.0, recoloridas. Obtidas via GymMane.
+        Ilustrações: Workout Guide (Bryl Lim), Everkinetic e Open Exercise Art (Alex Mollard), licença CC BY-SA 4.0, recoloridas. Obtidas via GymMane.
       </ThemedText>
     </Pressable>
   );

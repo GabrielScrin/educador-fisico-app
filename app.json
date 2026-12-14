@@ -50,7 +50,8 @@
           "microphonePermission": "Usamos o microfone para transcrever sua nota de voz durante a sessão."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
