@@ -71,7 +71,7 @@ export default function BemVindo() {
             <View style={styles.cabecalho}>
               <View style={styles.marca}>
                 <View style={[styles.marcaPonto, { backgroundColor: theme.accent }]} />
-                <ThemedText type="smallBold">Educador Físico</ThemedText>
+                <ThemedText type="smallBold">ARCO Move</ThemedText>
               </View>
               <View style={styles.cabecalhoAcoes}>
                 <Pressable onPress={() => router.push('/(auth)/login')} style={styles.linkEntrar}>

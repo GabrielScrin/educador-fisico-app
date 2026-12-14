@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { useDialogo } from '@/components/dialogo';
+import { FiguraExercicio, ModalExercicio, temFigura } from '@/components/figura-exercicio';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -56,6 +57,7 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
   const [reps, setReps] = useState('');
   const [carga, setCarga] = useState('');
   const [tipo, setTipo] = useState<TipoSerie | null>(null);
+  const [figura, setFigura] = useState<string | null>(null);
   const data = sessao ? dataLocal(sessao.iniciada_em) : null;
 
   const recarregar = useCallback(async () => {
@@ -164,6 +166,11 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
         return (
           <View key={p.nome} style={[styles.exercicio, { backgroundColor: theme.backgroundSelected }]}>
             <View style={styles.linha}>
+              {temFigura(p.nome) && (
+                <Pressable onPress={() => setFigura(p.nome)} accessibilityRole="button" accessibilityLabel={`Ver como fazer ${p.nome}`}>
+                  <FiguraExercicio nome={p.nome} tamanho={48} />
+                </Pressable>
+              )}
               <View style={{ flex: 1 }}>
                 <ThemedText type="smallBold">{p.nome}</ThemedText>
                 {p.resumo ? (
@@ -200,6 +207,8 @@ export function RegistroSeries({ cliente, sessao }: { cliente: Cliente | null; s
           Outro exercício
         </ThemedText>
       </Pressable>
+
+      <ModalExercicio nome={figura} onFechar={() => setFigura(null)} />
 
       <Modal visible={aberto !== null} animationType="fade" transparent onRequestClose={() => setAberto(null)}>
         <View style={styles.modalFundo}>

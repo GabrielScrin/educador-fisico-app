@@ -1,7 +1,7 @@
 {
-  "name": "Educador Físico",
-  "short_name": "Educador Físico",
-  "description": "Registro de esforço e dor do cliente, sessão a sessão, pro educador físico usar em pé durante o treino.",
+  "name": "ARCO Move",
+  "short_name": "ARCO Move",
+  "description": "Registro de esforço e dor do cliente, sessão a sessão, para personal trainers e fisioterapeutas usarem em pé, durante o atendimento.",
   "start_url": "/",
   "id": "/",
   "display": "standalone",

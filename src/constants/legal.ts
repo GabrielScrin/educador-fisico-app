@@ -20,7 +20,7 @@ export const POLITICA_PRIVACIDADE: DocumentoLegal = {
     {
       titulo: '1. Quem somos',
       paragrafos: [
-        `O aplicativo Educador Físico é oferecido por ${RESPONSAVEL}. Contato para assuntos de privacidade: ${CONTATO}.`,
+        `O aplicativo ARCO Move é oferecido por ${RESPONSAVEL}. Contato para assuntos de privacidade: ${CONTATO}.`,
         'Esta política segue a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).',
       ],
     },
@@ -98,7 +98,7 @@ export const TERMOS_DE_USO: DocumentoLegal = {
     {
       titulo: '1. O serviço',
       paragrafos: [
-        `O Educador Físico, oferecido por ${RESPONSAVEL}, é uma ferramenta para profissionais de Educação Física e de Fisioterapia registrarem anamnese, avaliação, prescrição, prontidão, sessões e progresso dos alunos. O aluno convidado pode responder a anamnese e o bem-estar.`,
+        `O ARCO Move, oferecido por ${RESPONSAVEL}, é uma ferramenta para profissionais de Educação Física e de Fisioterapia registrarem anamnese, avaliação, prescrição, prontidão, sessões e progresso dos alunos. O aluno convidado pode responder a anamnese e o bem-estar.`,
         'Ao criar a conta, você aceita estes termos e a política de privacidade.',
       ],
     },

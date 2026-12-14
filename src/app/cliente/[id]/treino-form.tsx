@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import { CabecalhoTela } from '@/components/cabecalho-tela';
 import { useDialogo } from '@/components/dialogo';
+import { FiguraExercicio, temFigura } from '@/components/figura-exercicio';
 import { MaterialSymbol } from '@/components/material-symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -181,6 +182,11 @@ export default function FormularioTreino() {
                       </Pressable>
                     ))}
                   </View>
+                  {temFigura(e.nome) && (
+                    <View style={{ alignItems: 'center' }}>
+                      <FiguraExercicio key={e.nome} nome={e.nome} tamanho={160} animar />
+                    </View>
+                  )}
                   <View style={styles.chips}>
                     {AGRUPAMENTOS.map((a) => (
                       <Pressable key={a} onPress={() => mudarExercicio(i, 'agrupamento', a)} style={[styles.chipPeq, { backgroundColor: e.agrupamento === a ? cor : theme.backgroundSelected }]}>

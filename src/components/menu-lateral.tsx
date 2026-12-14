@@ -18,6 +18,7 @@ const ITENS: { rota: Href; rotulo: string; icone: string; ativo: (caminho: strin
     icone: 'ecg_heart',
     ativo: (c) => c.startsWith('/treino-ativo') || c.startsWith('/sessao'),
   },
+  { rota: '/exercicios', rotulo: 'Exercícios', icone: 'fitness_center', ativo: (c) => c.startsWith('/exercicios') },
   { rota: '/evolucao', rotulo: 'Evolução', icone: 'monitoring', ativo: (c) => c.startsWith('/evolucao') },
   { rota: '/ajustes', rotulo: 'Ajustes', icone: 'settings', ativo: (c) => c.startsWith('/ajustes') },
 ];
@@ -30,7 +31,7 @@ export function MenuLateral() {
     <View style={[styles.menu, { backgroundColor: theme.backgroundElement, borderRightColor: theme.border }]}>
       <View style={styles.marca}>
         <View style={[styles.marcaPonto, { backgroundColor: theme.accent }]} />
-        <ThemedText type="smallBold">Educador Físico</ThemedText>
+        <ThemedText type="smallBold">ARCO Move</ThemedText>
       </View>
       {ITENS.map((item) => {
         const focado = item.ativo(caminho);

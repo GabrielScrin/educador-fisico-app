@@ -261,7 +261,8 @@ planos pagos de infraestrutura e repositório privado ficam para depois.
 Tipo da série (aquecimento, drop, até a falha; aquecimento fica fora do volume e dos recordes),
 recordes por exercício com curva de 1RM estimado (tela Progresso) e importação do CSV do Hevy e do
 Strong (formatos montados sem arquivo real: testar com um).
-Ilustrações de exercícios (CC BY-SA 4.0): não usadas; conferir a licença nas fontes antes.
+Galeria de exercícios (aba Exercícios, prescrição e sessão): usa as ilustrações obtidas via GymMane
+(Workout Guide e Everkinetic, CC BY-SA 4.0), com o crédito visível no app. Falta testar no aparelho.
 
 ## Assinatura (planejado, ainda não implementado)
 

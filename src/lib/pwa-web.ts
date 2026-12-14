@@ -6,13 +6,13 @@
 // no browser de verdade.
 export function configurarPwaWeb() {
   document.documentElement.lang = 'pt-BR';
-  document.title = 'Educador Físico';
+  document.title = 'ARCO Move';
 
   adicionarMeta('description', 'Registro de esforço e dor do cliente, sessão a sessão, para personal trainers e fisioterapeutas usarem em pé, durante o atendimento.');
   adicionarMeta('theme-color', '#0B0F12');
   adicionarMeta('apple-mobile-web-app-capable', 'yes');
   adicionarMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
-  adicionarMeta('apple-mobile-web-app-title', 'Educador Físico');
+  adicionarMeta('apple-mobile-web-app-title', 'ARCO Move');
 
   adicionarLink('manifest', '/manifest.json');
   adicionarLink('apple-touch-icon', '/icon-1024.png');

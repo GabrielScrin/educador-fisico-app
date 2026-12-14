@@ -36,7 +36,7 @@ export default function Ajustes() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={styles.header}>
           <ThemedText type="label" themeColor="textMuted">
-            Educador Físico
+            ARCO Move
           </ThemedText>
           <ThemedText type="title" style={styles.headerTitulo}>
             Ajustes

@@ -10,6 +10,7 @@ const ICONE: Record<string, string> = {
   index: 'group',
   'treino-ativo': 'ecg_heart',
   evolucao: 'monitoring',
+  exercicios: 'fitness_center',
   ajustes: 'settings',
 };
 
@@ -37,6 +38,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Clientes' }} />
       <Tabs.Screen name="treino-ativo" options={{ title: 'Treino ativo' }} />
+      <Tabs.Screen name="exercicios" options={{ title: 'Exercícios' }} />
       <Tabs.Screen name="evolucao" options={{ title: 'Evolução' }} />
       <Tabs.Screen name="ajustes" options={{ title: 'Ajustes' }} />
     </Tabs>

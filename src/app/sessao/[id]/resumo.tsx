@@ -197,7 +197,7 @@ export default function ResumoSessao() {
             <View style={styles.linhaTitulo}>
               <MaterialSymbol name="edit_note" size={18} color={theme.accent} />
               <ThemedText type="subtitle" style={{ flex: 1 }}>
-                Conduta do educador
+                Conduta do profissional
               </ThemedText>
             </View>
             <TextInput

@@ -78,7 +78,7 @@ export default function Consentimento() {
             <ThemedText themeColor="textMuted">Carregando…</ThemedText>
           ) : !session ? (
             <>
-              <ThemedText themeColor="textMuted">Entre com a sua conta do Educador Físico.</ThemedText>
+              <ThemedText themeColor="textMuted">Entre com a sua conta do ARCO Move.</ThemedText>
               <TextInput value={email} onChangeText={setEmail} placeholder="E-mail" placeholderTextColor={theme.textMuted} autoCapitalize="none" keyboardType="email-address" style={campo} />
               <TextInput value={senha} onChangeText={setSenha} placeholder="Senha" placeholderTextColor={theme.textMuted} secureTextEntry onSubmitEditing={entrar} style={campo} />
               <Pressable onPress={entrar} disabled={ocupado} style={botao}>
@@ -101,7 +101,7 @@ export default function Consentimento() {
                   Não inclui telefone, anamnese nem notas das sessões.
                 </ThemedText>
                 <ThemedText type="small" style={{ color: theme.warning }}>
-                  São dados de saúde e passam a ser tratados pela empresa dona do aplicativo, fora do Educador Físico. Menores de 18 anos precisam da autorização de um responsável.
+                  São dados de saúde e passam a ser tratados pela empresa dona do aplicativo, fora do ARCO Move. Menores de 18 anos precisam da autorização de um responsável.
                 </ThemedText>
                 <ThemedText type="small" themeColor="textMuted">
                   Depois de autorizar, você volta para: {pedido.destino}
